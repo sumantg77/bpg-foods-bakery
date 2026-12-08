@@ -56,14 +56,10 @@
 }
 
 .logo-mark {
-  width: 45px;
-  height: 45px;
-  display: grid;
-  place-items: center;
-  background: var(--brand);
-  color: white;
-  border-radius: 13px;
-  font: 800 1.7rem var(--font-head);
+  width: 50px;
+  height: 50px;
+  object-fit: contain;
+  flex-shrink: 0;
 }
 
 .logo-text {
@@ -252,8 +248,8 @@
   }
 
   .logo-mark {
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
   }
 
   .logo-text strong {

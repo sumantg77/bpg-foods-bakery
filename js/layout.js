@@ -22,7 +22,7 @@
         <div class="container bar">
 
           <a class="logo" href="index.html" aria-label="BPG Foods Home">
-            <span class="logo-mark">B</span>
+            <img class="logo-mark" src="images/logo.png" alt="" width="50" height="50">
             <span class="logo-text">
               <strong>${CONFIG.brand}</strong>
               <small>BAKED WITH PASSION</small>
