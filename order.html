@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your Order | BPG Foods</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/pages.css">
+</head>
+<body>
+  <div id="site-header"></div>
+
+  <main>
+    <section class="page-head">
+      <div class="container">
+        <h1>Order Now</h1>
+        <p>Review your basket, add your details and send the order to us on WhatsApp.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container order-grid">
+        <div class="panel" id="basket"></div>
+
+        <div class="panel" id="form-panel">
+          <h2>Your details</h2>
+          <form class="form" id="order-form" novalidate>
+            <div class="field">
+              <label for="name">Name</label>
+              <input id="name" name="name" autocomplete="name">
+              <span class="err" id="err-name"></span>
+            </div>
+            <div class="field">
+              <label for="phone">Phone number</label>
+              <input id="phone" name="phone" type="tel" autocomplete="tel">
+              <span class="err" id="err-phone"></span>
+            </div>
+            <div class="field">
+              <label for="mode">Pickup or delivery</label>
+              <select id="mode" name="mode">
+                <option>Pickup</option>
+                <option>Delivery</option>
+              </select>
+            </div>
+            <div class="field" id="addr-wrap" hidden>
+              <label for="address">Delivery address</label>
+              <textarea id="address" name="address" rows="3"></textarea>
+              <span class="err" id="err-address"></span>
+            </div>
+            <div class="field">
+              <label for="date">Needed on (optional)</label>
+              <input id="date" name="date" type="date">
+            </div>
+            <div class="field">
+              <label for="notes">Notes (optional)</label>
+              <textarea id="notes" name="notes" rows="3" placeholder="Message on cake, eggless, allergies..."></textarea>
+            </div>
+            <button class="btn" type="submit">Send order on WhatsApp</button>
+            <p class="fine">This sends an enquiry only. No payment is taken on this website.</p>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/products.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/order.js"></script>
+  <script type="module" src="js/auth-header.js"></script>
+</body>
+</html>

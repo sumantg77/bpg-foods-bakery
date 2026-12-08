@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contact | BPG Foods</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/pages.css">
+</head>
+<body>
+  <div id="site-header"></div>
+
+   <main>
+    <section class="page-head">
+      <div class="container">
+        <h1>Contact</h1>
+        <p>Visit us, call us or message us on WhatsApp.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container contact-grid">
+        <div class="info-list" id="info"></div>
+        <div class="panel">
+          <h2>Send an enquiry</h2>
+          <form class="form" id="enquiry" novalidate>
+            <div class="field">
+              <label for="c-name">Name</label>
+              <input id="c-name" name="name" autocomplete="name">
+              <span class="err" id="err-name"></span>
+            </div>
+            <div class="field">
+              <label for="c-msg">Message</label>
+              <textarea id="c-msg" name="msg" rows="5" placeholder="What would you like? Item, quantity and date."></textarea>
+              <span class="err" id="err-msg"></span>
+            </div>
+            <button class="btn" type="submit">Send on WhatsApp</button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/products.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/shop.js"></script>
+    <script src="js/contact.js"></script>
+    <script type="module" src="js/auth-header.js"></script>
+</body>
+</html>

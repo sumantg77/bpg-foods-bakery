@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Profile | BPG Foods</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/pages.css">
+  <link rel="stylesheet" href="css/auth.css">
+</head>
+<body>
+  <div id="site-header"></div>
+
+  <main>
+    <div class="container profile-wrap">
+
+      <div class="profile-top">
+        <div>
+          <h1 style="font-size:clamp(2rem,5vw,3rem)">My profile</h1>
+          <p id="who">Loading...</p>
+        </div>
+        <button class="btn btn-outline btn-sm" id="logout-btn" type="button">Log out</button>
+      </div>
+
+      <section class="panel">
+        <h2>My details</h2>
+        <p class="empty">Saved here so your order form is filled in for you.</p>
+        <label for="p-name">Name</label>
+        <input id="p-name" type="text" autocomplete="name">
+        <label for="p-phone">Phone</label>
+        <input id="p-phone" type="tel" autocomplete="tel">
+        <label for="p-address">Delivery address</label>
+        <textarea id="p-address" autocomplete="street-address"></textarea>
+        <button class="btn" id="save-btn" type="button">Save details</button>
+        <p id="save-msg" role="status"></p>
+      </section>
+
+      <section class="panel">
+        <h2>My favourites</h2>
+        <div class="grid" id="favs"></div>
+      </section>
+
+      <section class="panel">
+        <h2>My orders</h2>
+        <div id="orders"></div>
+      </section>
+
+    </div>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/products.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/layout.js"></script>
+
+  <script type="module">
+    import Account from "./js/account.js";
+    import { auth } from "./js/firebase-init.js";
+    import { signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g,
+      c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    $("logout-btn").onclick = async () => {
+      await signOut(auth);
+      location.href = "index.html";
+    };
+
+    $("save-btn").onclick = async () => {
+      try {
+        await Account.saveProfile({
+          name: $("p-name").value.trim(),
+          phone: $("p-phone").value.trim(),
+          address: $("p-address").value.trim()
+        });
+        $("save-msg").textContent = "Saved.";
+        setTimeout(() => ($("save-msg").textContent = ""), 2500);
+      } catch (e) {
+        $("save-msg").textContent = "Could not save. Please try again.";
+      }
+    };
+
+    function drawFavs() {
+      const ids = Account.profile.favourites || [];
+      const items = ids.map(id => PRODUCTS.find(p => p.id == id)).filter(Boolean);
+      if (!items.length) {
+        $("favs").innerHTML = `<p class="empty">No favourites yet. Open any product and tap the heart to save it here.</p>`;
+        return;
+      }
+      $("favs").innerHTML = items.map(p => `
+        <div class="card">
+          <a class="card-pic" href="product.html?id=${p.id}"><img src="${p.image}" alt="${esc(p.name)}" onerror="this.remove()"></a>
+          <div class="card-body">
+            <h3><a href="product.html?id=${p.id}">${esc(p.name)}</a></h3>
+            <div class="card-row"><span class="price">${formatPrice(p.price)}</span></div>
+            <div class="fav-actions">
+              <button class="btn btn-sm" data-add="${p.id}" type="button">Add to order</button>
+              <button class="btn btn-outline btn-sm" data-unfav="${p.id}" type="button">Remove</button>
+            </div>
+          </div>
+        </div>`).join("");
+    }
+
+    $("favs").addEventListener("click", async (e) => {
+      const add = e.target.closest("[data-add]");
+      const un = e.target.closest("[data-unfav]");
+      if (add) { Cart.add(Number(add.dataset.add), 1); toast("Added to your order"); }
+      if (un) { await Account.toggleFav(un.dataset.unfav); drawFavs(); }
+    });
+
+    let orders = [];
+    async function drawOrders() {
+      try { orders = await Account.getOrders(); }
+      catch (e) { $("orders").innerHTML = `<p class="empty">Could not load your orders right now.</p>`; return; }
+
+      if (!orders.length) {
+        $("orders").innerHTML = `<p class="empty">No orders yet. Your orders will appear here after you send one on WhatsApp.</p>`;
+        return;
+      }
+      $("orders").innerHTML = orders.map((o, i) => {
+        const when = o.createdAt && o.createdAt.toDate
+          ? o.createdAt.toDate().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })
+          : "Recent";
+        const list = (o.items || []).map(it => `${esc(it.qty)} x ${esc(it.name)}`).join(", ");
+        return `
+          <div class="hist">
+            <div class="hist-top"><strong>${when}</strong><strong>${formatPrice(Number(o.total) || 0)}</strong></div>
+            <p>${list}</p>
+            <p>${esc(o.mode || "")}</p>
+            <button class="btn btn-sm" data-re="${i}" type="button">Reorder</button>
+          </div>`;
+      }).join("");
+    }
+
+    $("orders").addEventListener("click", (e) => {
+      const re = e.target.closest("[data-re]");
+      if (!re) return;
+      const o = orders[Number(re.dataset.re)];
+      (o.items || []).forEach(it => {
+        if (PRODUCTS.find(p => p.id == it.id)) Cart.add(Number(it.id), Number(it.qty) || 1);
+      });
+      location.href = "order.html";
+    });
+
+    function start() {
+      if (!Account.user) { location.href = "login.html"; return; }
+      $("who").textContent = Account.user.email;
+      $("p-name").value = Account.profile.name || "";
+      $("p-phone").value = Account.profile.phone || "";
+      $("p-address").value = Account.profile.address || "";
+      drawFavs();
+      drawOrders();
+    }
+
+    if (Account.ready) start();
+    else document.addEventListener("account:ready", start, { once: true });
+  </script>
+
+  <script type="module" src="js/auth-header.js"></script>
+</body>
+</html>

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Login | BPG Foods</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/pages.css">
+  <link rel="stylesheet" href="css/auth.css">
+</head>
+<body>
+  <div id="site-header"></div>
+
+  <main>
+    <div class="container auth-wrap">
+      <div class="auth-card">
+        <h1>Welcome back</h1>
+        <p class="sub">Log in or create an account to save your favourites and orders.</p>
+
+        <label for="email">Email</label>
+        <input id="email" type="email" autocomplete="email" placeholder="you@example.com">
+
+        <label for="password">Password</label>
+        <input id="password" type="password" autocomplete="current-password" placeholder="At least 6 characters">
+
+        <div class="auth-actions">
+          <button class="btn" id="login-btn" type="button">Log in</button>
+          <button class="btn btn-outline" id="signup-btn" type="button">Create account</button>
+        </div>
+
+        <button class="auth-link-btn" id="reset-btn" type="button">Forgot password?</button>
+        <p id="auth-msg" role="status"></p>
+      </div>
+    </div>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/products.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/layout.js"></script>
+
+  <script type="module">
+    import { auth, db } from "./js/firebase-init.js";
+    import {
+      signInWithEmailAndPassword, createUserWithEmailAndPassword,
+      sendPasswordResetEmail, onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { doc, setDoc, serverTimestamp }
+      from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const $ = (id) => document.getElementById(id);
+    const msg = (text, ok = false) => {
+      $("auth-msg").textContent = text;
+      $("auth-msg").className = ok ? "ok" : "";
+    };
+
+    const friendly = {
+      "auth/invalid-credential": "Wrong email or password.",
+      "auth/invalid-email": "Please enter a valid email address.",
+      "auth/missing-password": "Please enter your password.",
+      "auth/email-already-in-use": "An account with this email already exists. Try logging in.",
+      "auth/weak-password": "Password must be at least 6 characters.",
+      "auth/unauthorized-domain": "This website address is not allowed yet in Firebase (Authorized domains).",
+      "auth/too-many-requests": "Too many tries. Please wait a few minutes and try again."
+    };
+    const showError = (e) => msg(friendly[e.code] || e.message);
+
+    let busy = false;  // stops the auto-redirect while sign-up is still saving
+
+    $("login-btn").onclick = async () => {
+      msg("");
+      try {
+        await signInWithEmailAndPassword(auth, $("email").value.trim(), $("password").value);
+      } catch (e) { showError(e); }
+    };
+
+    $("signup-btn").onclick = async () => {
+      msg("");
+      busy = true;
+      try {
+        const cred = await createUserWithEmailAndPassword(auth, $("email").value.trim(), $("password").value);
+        await setDoc(doc(db, "users", cred.user.uid), {
+          email: cred.user.email,
+          createdAt: serverTimestamp()
+        });
+        location.href = "index.html";
+      } catch (e) {
+        busy = false;
+        showError(e);
+      }
+    };
+
+    $("reset-btn").onclick = async () => {
+      const email = $("email").value.trim();
+      if (!email) return msg("Type your email above first, then click Forgot password.");
+      try {
+        await sendPasswordResetEmail(auth, email);
+        msg("Password reset email sent. Check your inbox and spam folder.", true);
+      } catch (e) { showError(e); }
+    };
+
+    // If someone is logged in, send them to the home page
+    onAuthStateChanged(auth, (user) => {
+      if (user && !busy) location.href = "index.html";
+    });
+  </script>
+
+  <script type="module" src="js/auth-header.js"></script>
+</body>
+</html>
