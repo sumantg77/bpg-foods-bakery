@@ -136,7 +136,7 @@
           <div class="hist">
             <div class="hist-top"><strong>${when}</strong><strong>${formatPrice(Number(o.total) || 0)}</strong></div>
             <p>${list}</p>
-            <p>${esc(o.mode || "")}</p>
+            <p>${esc(o.mode || "")}${o.payment ? " &middot; " + esc(o.payment) : ""}</p>
             <button class="btn btn-sm" data-re="${i}" type="button">Reorder</button>
           </div>`;
       }).join("");

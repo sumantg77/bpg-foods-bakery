@@ -1,0 +1,12 @@
+.pay-panel h3 { font-size: 1.15rem; margin-bottom: 10px; }
+.pay-amount { font-size: 1.2rem; margin-bottom: 4px; }
+.pay-amount strong { font: 800 1.9rem var(--font-head); color: var(--brand); }
+.pay-block { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 16px; display: grid; gap: 12px; }
+.pay-app { text-align: center; }
+.pay-qr-wrap { display: grid; justify-items: center; gap: 8px; padding: 14px; border: 1px dashed var(--line);
+               border-radius: 14px; background: #fff; }
+.pay-qr-wrap[hidden] { display: none; }
+#pay-qr img, #pay-qr canvas { border-radius: 8px; }
+.pay-id { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+          background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+#pay-back { margin-top: 16px; }

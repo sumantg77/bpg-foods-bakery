@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/pages.css">
+  <link rel="stylesheet" href="css/pay.css">
 </head>
 <body>
   <div id="site-header"></div>
@@ -61,9 +62,49 @@
               <label for="notes">Notes (optional)</label>
               <textarea id="notes" name="notes" rows="3" placeholder="Message on cake, eggless, allergies..."></textarea>
             </div>
-            <button class="btn" type="submit">Send order on WhatsApp</button>
-            <p class="fine">This sends an enquiry only. No payment is taken on this website.</p>
+            <div class="field" id="pay-field">
+              <label for="pay">Payment</label>
+              <select id="pay" name="pay">
+                <option value="UPI">Pay now with UPI</option>
+                <option value="Later">Pay on pickup or delivery</option>
+              </select>
+            </div>
+            <button class="btn" type="submit" id="submit-btn">Send order on WhatsApp</button>
+            <p class="fine" id="form-note">This sends an enquiry only. No payment is taken on this website.</p>
           </form>
+        </div>
+
+        <div class="panel pay-panel" id="pay-panel" hidden>
+          <h2>Pay with UPI</h2>
+          <p class="pay-amount">Amount to pay: <strong id="pay-amount"></strong></p>
+          <p class="fine">Paying to <strong id="pay-name"></strong> &middot; Order ref <strong id="pay-ref"></strong></p>
+
+          <div class="pay-block">
+            <h3>1. Pay</h3>
+            <a class="btn pay-app" id="pay-app" href="#">Open my UPI app</a>
+            <p class="fine">On a phone this opens GPay, PhonePe, Paytm or your bank app.</p>
+            <div class="pay-qr-wrap" id="pay-qr-wrap">
+              <div id="pay-qr"></div>
+              <p class="fine">On a computer? Scan this QR with any UPI app.</p>
+            </div>
+            <div class="pay-id">
+              <span>UPI ID: <strong id="pay-id"></strong></span>
+              <button class="link-btn" type="button" id="pay-copy">Copy</button>
+            </div>
+          </div>
+
+          <div class="pay-block">
+            <h3>2. Confirm</h3>
+            <div class="field">
+              <label for="utr">UPI transaction ID (optional)</label>
+              <input id="utr" autocomplete="off" placeholder="Shown in your UPI app after paying">
+              <span class="err" id="err-utr"></span>
+            </div>
+            <button class="btn" type="button" id="pay-sent">I've paid, send order on WhatsApp</button>
+            <p class="fine">We confirm your order once we see the payment. You can also attach the payment screenshot in WhatsApp.</p>
+          </div>
+
+          <button class="link-btn" type="button" id="pay-back">Back to my details</button>
         </div>
       </div>
     </section>
@@ -75,6 +116,7 @@
   <script src="js/products.js"></script>
   <script src="js/cart.js"></script>
   <script src="js/ui.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="js/layout.js"></script>
   <script src="js/order.js"></script>
   <script type="module" src="js/auth-header.js"></script>
