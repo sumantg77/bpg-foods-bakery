@@ -58,6 +58,8 @@
       from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const $ = (id) => document.getElementById(id);
+    const nextParam = new URLSearchParams(location.search).get("next");
+    const dest = /^[a-z-]+\.html$/.test(nextParam || "") ? nextParam : "index.html";
     const msg = (text, ok = false) => {
       $("auth-msg").textContent = text;
       $("auth-msg").className = ok ? "ok" : "";
@@ -92,7 +94,7 @@
           email: cred.user.email,
           createdAt: serverTimestamp()
         });
-        location.href = "index.html";
+        location.href = dest;
       } catch (e) {
         busy = false;
         showError(e);
@@ -110,7 +112,7 @@
 
     // If someone is logged in, send them to the home page
     onAuthStateChanged(auth, (user) => {
-      if (user && !busy) location.href = "index.html";
+      if (user && !busy) location.href = dest;
     });
   </script>
 

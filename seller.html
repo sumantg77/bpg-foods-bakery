@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Payments | BPG Foods</title>
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" href="images/logo.png">
+  <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/pages.css">
+  <link rel="stylesheet" href="css/pay.css">
+</head>
+<body>
+  <div id="site-header"></div>
+
+  <main>
+    <div class="container sell-wrap">
+      <div>
+        <h1 style="font-size:clamp(2rem,5vw,3rem)">Payments</h1>
+        <p class="sell-note" id="sell-note">Checking your login...</p>
+      </div>
+
+      <section class="sell-gate" id="gate" hidden></section>
+
+      <section id="dash" hidden>
+        <h2>Waiting for payment <span id="wait-count"></span></h2>
+        <p class="sell-note">Open your UPI app or bank, find the exact amount below, then tap Approve. The customer's screen shows the green tick right away.</p>
+        <div class="sell-list" id="waiting"></div>
+
+        <h2 style="margin-top:32px">Paid recently</h2>
+        <div class="sell-list" id="paid"></div>
+      </section>
+    </div>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/products.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/layout.js"></script>
+
+  <script type="module">
+    import { auth, db } from "./js/firebase-init.js";
+    import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      doc, getDoc, collection, query, orderBy, limit, onSnapshot,
+      writeBatch, serverTimestamp, Timestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g,
+      c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const money = (n) => "\u20B9" + Number(n || 0).toFixed(2);
+
+    function ago(ts) {
+      if (!ts || !ts.toDate) return "just now";
+      const m = Math.round((Date.now() - ts.toDate().getTime()) / 60000);
+      if (m < 1) return "just now";
+      if (m < 60) return m + " min ago";
+      const h = Math.floor(m / 60);
+      return h < 24 ? h + " h ago" : ts.toDate().toLocaleDateString("en-IN");
+    }
+
+    function showGate(html) {
+      $("gate").innerHTML = html;
+      $("gate").hidden = false;
+      $("dash").hidden = true;
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        $("sell-note").textContent = "";
+        showGate(`<p>Please <a href="login.html?next=seller.html"><strong>log in</strong></a> with the shop owner account.</p>`);
+        return;
+      }
+      let isAdmin = false;
+      try { isAdmin = (await getDoc(doc(db, "admins", user.uid))).exists(); } catch (e) {}
+      if (!isAdmin) {
+        $("sell-note").textContent = "";
+        showGate(`<p><strong>This page is only for the shop owner.</strong></p>
+          <p class="sell-note">If this is your own shop account, add this ID as a document in the
+          <code>admins</code> collection in Firebase (Firestore Database):</p>
+          <p><code>${esc(user.uid)}</code></p>`);
+        return;
+      }
+      $("gate").hidden = true;
+      $("dash").hidden = false;
+      $("sell-note").textContent = "Live list. New payments appear by themselves.";
+      start();
+    });
+
+    let rows = [];
+    function start() {
+      const q = query(collection(db, "payments"), orderBy("createdAt", "desc"), limit(60));
+      onSnapshot(q, (snap) => {
+        rows = snap.docs.map(d => ({ key: d.id, ...d.data() }));
+        draw();
+      }, (err) => {
+        console.error(err);
+        $("sell-note").textContent = "Could not load payments. Check the Firestore rules and your login.";
+      });
+    }
+
+    function card(p, waiting) {
+      const exp = p.expiresAt && p.expiresAt.toDate ? p.expiresAt.toDate().getTime() < Date.now() : false;
+      const tag = waiting
+        ? (exp ? `<span class="sell-tag late">Request expired, may be a late payment</span>`
+                : `<span class="sell-tag">Waiting</span>`)
+        : `<span class="sell-tag ok">Paid</span>`;
+      return `
+        <div class="sell-card ${waiting ? "" : "paid"}">
+          ${tag}
+          <div class="sell-amount">${money(p.amount)}</div>
+          <div><strong>${esc(p.name)}</strong> &middot; ${esc(p.phone)}</div>
+          <div class="sell-items">${esc(p.itemsText)}</div>
+          <div class="sell-meta">${esc(p.mode)}${p.neededOn ? " &middot; needed " + esc(p.neededOn) : ""} &middot; ref ${esc(p.ref)} &middot; ${ago(p.createdAt)}</div>
+          ${p.notes ? `<div class="sell-meta">Notes: ${esc(p.notes)}</div>` : ""}
+          ${p.utr ? `<div class="sell-meta">Customer's transaction ID: <strong>${esc(p.utr)}</strong></div>` : ""}
+          ${waiting ? `<button class="btn btn-ok" type="button" data-approve="${esc(p.key)}">Approve ${money(p.amount)} received</button>` : ""}
+        </div>`;
+    }
+
+    function draw() {
+      const waiting = rows.filter(r => r.status === "pending");
+      const paid = rows.filter(r => r.status === "paid").slice(0, 12);
+      $("wait-count").textContent = waiting.length ? "(" + waiting.length + ")" : "";
+      document.title = (waiting.length ? "(" + waiting.length + ") " : "") + "Payments | BPG Foods";
+      $("waiting").innerHTML = waiting.length
+        ? waiting.map(p => card(p, true)).join("")
+        : `<p class="sell-note">No payments waiting.</p>`;
+      $("paid").innerHTML = paid.length
+        ? paid.map(p => card(p, false)).join("")
+        : `<p class="sell-note">Nothing yet.</p>`;
+    }
+
+    $("waiting").addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-approve]");
+      if (!btn) return;
+      const p = rows.find(r => r.key === btn.dataset.approve);
+      if (!p) return;
+      if (!confirm("Did " + money(p.amount) + " reach your UPI app or bank from " + p.name + "?\n\nOnly approve if you can see this exact amount.")) return;
+      btn.disabled = true;
+      btn.textContent = "Approving...";
+      try {
+        const batch = writeBatch(db);
+        batch.update(doc(db, "payments", p.key), {
+          status: "paid",
+          paidAt: serverTimestamp(),
+          expiresAt: Timestamp.fromMillis(Date.now() + 2 * 60 * 60 * 1000)
+        });
+        if (p.uid && p.orderId) {
+          batch.update(doc(db, "users", p.uid, "orders", p.orderId),
+            { payment: "UPI (paid)", paymentStatus: "paid" });
+        }
+        await batch.commit();
+      } catch (err) {
+        console.error(err);
+        alert("Could not approve. Please check your internet and try again.");
+        btn.disabled = false;
+        btn.textContent = "Approve " + money(p.amount) + " received";
+      }
+    });
+  </script>
+
+  <script type="module" src="js/auth-header.js"></script>
+</body>
+</html>

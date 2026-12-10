@@ -62,8 +62,8 @@ basketEl.addEventListener("click", e => {
 
 /* if the basket changes while the payment step is open, the amount is out of date: go back */
 document.addEventListener("cart:change", () => {
-  if (!payPanel.hidden && Cart.lines().length) {
-    backToForm();
+  if (!payPanel.hidden && !paidShown && Cart.lines().length) {
+    backToForm(true);
     toast("Your basket changed. Please check it and continue to payment again.");
   }
   drawBasket();
@@ -100,7 +100,7 @@ function updateButton() {
   if (!upiOn) return;
   if (paymentChoice() === "UPI") {
     submitBtn.textContent = "Continue to payment";
-    formNote.textContent = "Next you can pay by UPI. We confirm your order on WhatsApp once we see the payment.";
+    formNote.textContent = "Next you can pay by UPI. The page confirms your payment by itself once we receive it.";
   } else {
     submitBtn.textContent = "Send order on WhatsApp";
     formNote.textContent = "You pay when you pick up or receive your order. We confirm availability on WhatsApp.";
@@ -112,8 +112,24 @@ updateButton();
 function setError(field, message) {
   document.getElementById("err-" + field).textContent = message;
 }
+function setErrorHtml(field, html) {
+  document.getElementById("err-" + field).innerHTML = html;
+}
 
-/* ---------- build the WhatsApp message and save the order ---------- */
+function orderData(d, lines) {
+  return {
+    items: lines.map(({ product: p, qty }) => ({ id: p.id, name: p.name, qty, price: p.price })),
+    total: Cart.total(),
+    mode: d.mode,
+    address: d.mode === "Delivery" ? d.address : "",
+    name: d.name,
+    phone: d.phone,
+    neededOn: d.date || "",
+    notes: d.notes || ""
+  };
+}
+
+/* ---------- build the WhatsApp message (and save the order for pay-later orders) ---------- */
 function sendOrder(d, payInfo) {
   const lines = Cart.lines();
   if (!lines.length) return;
@@ -129,42 +145,34 @@ function sendOrder(d, payInfo) {
   if (d.notes) msg += `\nNotes: ${d.notes}`;
 
   if (payInfo) {
-    msg += `\n\nPayment: UPI, ${formatPrice(payInfo.total)} paid`;
+    msg += `\n\nPayment: UPI, Rs. ${payInfo.amount.toFixed(2)} paid`;
     msg += `\nOrder ref: ${payInfo.ref}`;
     msg += payInfo.utr ? `\nUPI transaction ID: ${payInfo.utr}` : `\nUPI transaction ID: I will share the screenshot`;
     msg += `\n\nPlease confirm my payment and order. Thank you!`;
   } else {
     msg += `\n\nPayment: on ${d.mode === "Delivery" ? "delivery" : "pickup"}`;
     msg += `\n\nPlease confirm availability and delivery. Thank you!`;
-  }
-
-  /* save to the customer's order history (only if logged in) */
-  if (window.Account && window.Account.user) {
-    window.Account.saveOrder({
-      items: lines.map(({ product: p, qty }) => ({ id: p.id, name: p.name, qty, price: p.price })),
-      total: Cart.total(),
-      mode: d.mode,
-      address: d.mode === "Delivery" ? d.address : "",
-      name: d.name,
-      phone: d.phone,
-      neededOn: d.date || "",
-      notes: d.notes || "",
-      payment: payInfo ? "UPI (awaiting confirmation)" : "On " + (d.mode === "Delivery" ? "delivery" : "pickup"),
-      orderRef: payInfo ? payInfo.ref : "",
-      utr: payInfo ? payInfo.utr : ""
-    }).catch(err => console.error("Could not save order", err));
+    if (window.Account && window.Account.user) {
+      window.Account.saveOrder({
+        ...orderData(d, lines),
+        payment: "On " + (d.mode === "Delivery" ? "delivery" : "pickup")
+      }).catch(err => console.error("Could not save order", err));
+    }
   }
 
   window.open(`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
 }
 
 /* ---------- UPI payment step ---------- */
-let pending = null;
+let pending = null;      // { d, key, ref, orderId, amount }
+let unwatch = null;
+let expiryTimer = null;
+let paidShown = false;
 
-function upiLink(total, ref) {
+function upiLink(amount, ref) {
   return "upi://pay?pa=" + CONFIG.upi.id +
     "&pn=" + encodeURIComponent(CONFIG.upi.name || CONFIG.brand) +
-    "&am=" + total.toFixed(2) +
+    "&am=" + amount.toFixed(2) +
     "&cu=INR" +
     "&tn=" + encodeURIComponent(CONFIG.brand + " order " + ref);
 }
@@ -182,33 +190,97 @@ function drawQR(text) {
   });
 }
 
-function openPayPanel(d) {
-  const total = Cart.total();
-  const ref = "BPG" + String(Math.floor(10000 + Math.random() * 90000));
-  const link = upiLink(total, ref);
-  pending = { d, total, ref };
+function setStatus(text, waiting) {
+  document.getElementById("pay-status-text").textContent = text;
+  document.getElementById("pay-status").classList.toggle("done", !waiting);
+}
 
-  document.getElementById("pay-amount").textContent = formatPrice(total);
+async function openPayPanel(d) {
+  const acc = window.Account;
+  setError("pay", "");
+  if (!acc || !acc.ready) {
+    setError("pay", "Still loading. Please wait a moment and try again.");
+    return;
+  }
+  if (!acc.user) {
+    setErrorHtml("pay", 'Please <a href="login.html?next=order.html">log in</a> to pay with UPI, so we can match your payment to you.');
+    return;
+  }
+
+  const label = submitBtn.textContent;
+  submitBtn.disabled = true;
+  submitBtn.textContent = "Please wait...";
+  let info;
+  try {
+    info = await acc.startUpiPayment(orderData(d, Cart.lines()), Cart.total());
+  } catch (e) {
+    console.error(e);
+    setError("pay", e.message === "busy"
+      ? "Many payments are in progress right now. Please try again in a minute."
+      : "Could not start the payment. Please check your internet and try again.");
+    return;
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = label;
+  }
+
+  const base = Cart.total();
+  pending = { d, key: info.key, ref: info.ref, orderId: info.orderId, amount: info.amount };
+  paidShown = false;
+
+  const link = upiLink(info.amount, info.ref);
+  document.getElementById("pay-amount").textContent = "\u20B9" + info.amount.toFixed(2);
+  document.getElementById("pay-note").textContent =
+    "This includes \u20B9" + (info.amount - base).toFixed(2) +
+    " so we can match the payment to your order. Please pay exactly this amount.";
   document.getElementById("pay-name").textContent = CONFIG.upi.name || CONFIG.brand;
-  document.getElementById("pay-ref").textContent = ref;
+  document.getElementById("pay-ref").textContent = info.ref;
   document.getElementById("pay-id").textContent = CONFIG.upi.id;
   document.getElementById("pay-app").href = link;
   document.getElementById("utr").value = "";
   setError("utr", "");
+  setStatus("Waiting for your payment. This page updates by itself once we receive it.", true);
   drawQR(link);
 
   formPanel.hidden = true;
   payPanel.hidden = false;
   payPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+
+  /* the tick appears the moment the seller approves this payment */
+  unwatch = acc.watchPayment(info.key, (p) => {
+    if (!p || !pending || paidShown) return;
+    if (p.ref === pending.ref && p.status === "paid") onPaid();
+  });
+  expiryTimer = setTimeout(() => {
+    setStatus("This payment request has expired. If you already paid, send your order on WhatsApp and we will confirm it. Otherwise go back and start again.", false);
+  }, 25 * 60 * 1000);
 }
 
-function backToForm() {
+function stopWatching() {
+  if (unwatch) { unwatch(); unwatch = null; }
+  if (expiryTimer) { clearTimeout(expiryTimer); expiryTimer = null; }
+}
+
+function onPaid() {
+  paidShown = true;
+  stopWatching();
+  const { amount, ref } = pending;
+  pending = null;
+  Cart.clear();
+  PaySuccess.show({ amount, ref, onDone: () => { location.href = "profile.html"; } });
+}
+
+function backToForm(cancel) {
+  stopWatching();
+  if (pending && cancel && window.Account) window.Account.cancelUpiPayment(pending.key, pending.orderId);
   pending = null;
   payPanel.hidden = true;
   formPanel.hidden = false;
 }
 
-document.getElementById("pay-back").addEventListener("click", backToForm);
+document.getElementById("pay-back").addEventListener("click", () => {
+  if (confirm("Go back? Only do this if you have NOT paid yet.")) backToForm(true);
+});
 
 document.getElementById("pay-copy").addEventListener("click", () => {
   const id = CONFIG.upi.id;
@@ -227,7 +299,9 @@ document.getElementById("pay-sent").addEventListener("click", () => {
     setError("utr", "Please enter the transaction ID exactly as shown in your UPI app, or leave it empty.");
     return;
   }
-  sendOrder(pending.d, { total: pending.total, ref: pending.ref, utr });
+  if (utr && window.Account) window.Account.savePaymentUtr(pending.key, utr);
+  sendOrder(pending.d, { amount: pending.amount, ref: pending.ref, utr });
+  setStatus("Order sent on WhatsApp. Waiting for payment confirmation. Please keep this page open.", true);
 });
 
 /* ---------- form submit ---------- */
@@ -251,8 +325,12 @@ form.addEventListener("submit", e => {
   if (d.mode === "Delivery" && !d.address) { setError("address", "Please enter your delivery address."); ok = false; }
   if (!ok) return;
 
-  if (paymentChoice() === "UPI") openPayPanel(d);
-  else sendOrder(d, null);
+  if (paymentChoice() === "UPI") {
+    if (window.PaySuccess) PaySuccess.prime();   // lets the browser play the success sound later
+    openPayPanel(d);
+  } else {
+    sendOrder(d, null);
+  }
 });
 
 drawBasket();

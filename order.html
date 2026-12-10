@@ -68,6 +68,7 @@
                 <option value="UPI">Pay now with UPI</option>
                 <option value="Later">Pay on pickup or delivery</option>
               </select>
+              <span class="err" id="err-pay" role="alert"></span>
             </div>
             <button class="btn" type="submit" id="submit-btn">Send order on WhatsApp</button>
             <p class="fine" id="form-note">This sends an enquiry only. No payment is taken on this website.</p>
@@ -77,6 +78,11 @@
         <div class="panel pay-panel" id="pay-panel" hidden>
           <h2>Pay with UPI</h2>
           <p class="pay-amount">Amount to pay: <strong id="pay-amount"></strong></p>
+          <p class="fine" id="pay-note"></p>
+          <div class="pay-status" id="pay-status" role="status">
+            <span class="pay-spin" aria-hidden="true"></span>
+            <span id="pay-status-text">Waiting for your payment.</span>
+          </div>
           <p class="fine">Paying to <strong id="pay-name"></strong> &middot; Order ref <strong id="pay-ref"></strong></p>
 
           <div class="pay-block">
@@ -100,8 +106,8 @@
               <input id="utr" autocomplete="off" placeholder="Shown in your UPI app after paying">
               <span class="err" id="err-utr"></span>
             </div>
-            <button class="btn" type="button" id="pay-sent">I've paid, send order on WhatsApp</button>
-            <p class="fine">We confirm your order once we see the payment. You can also attach the payment screenshot in WhatsApp.</p>
+            <button class="btn" type="button" id="pay-sent">Send order details on WhatsApp</button>
+            <p class="fine">Please keep this page open. A green tick appears here as soon as we receive your payment. You can also attach the payment screenshot in WhatsApp.</p>
           </div>
 
           <button class="link-btn" type="button" id="pay-back">Back to my details</button>
@@ -117,6 +123,7 @@
   <script src="js/cart.js"></script>
   <script src="js/ui.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="js/pay-success.js"></script>
   <script src="js/layout.js"></script>
   <script src="js/order.js"></script>
   <script type="module" src="js/auth-header.js"></script>

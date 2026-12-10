@@ -1,7 +1,8 @@
 import { auth, db } from "./firebase-init.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
-  doc, getDoc, setDoc, addDoc, collection, query, orderBy, limit, getDocs, serverTimestamp
+  doc, getDoc, setDoc, addDoc, collection, query, orderBy, limit, getDocs,
+  serverTimestamp, writeBatch, updateDoc, onSnapshot, Timestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const Account = {
@@ -43,6 +44,73 @@ const Account = {
     );
     const snap = await getDocs(q);
     return snap.docs.map(d => d.data());
+  },
+
+  /* ---------- UPI payments with a unique amount ----------
+     The payable amount is the bill plus 1 to 99 paise. That amount (in paise)
+     is the id of the document in "payments", so two waiting payments can never
+     share an amount, and the seller can tell exactly whose payment it is. */
+  async startUpiPayment(order, baseTotal) {
+    if (!this.user) throw new Error("not-logged-in");
+    const uid = this.user.uid;
+    const orderDoc = doc(collection(db, "users", uid, "orders"));
+    const ref = "BPG" + String(Math.floor(10000 + Math.random() * 90000));
+    const base = Math.round(baseTotal * 100);
+
+    for (let i = 0; i < 15; i++) {
+      const paise = 1 + Math.floor(Math.random() * 99);
+      const cents = base + paise;
+      const key = String(cents);
+      const amount = cents / 100;
+
+      const batch = writeBatch(db);
+      batch.set(orderDoc, {
+        ...order,
+        payment: "UPI (waiting for payment)",
+        payAmount: amount, paymentKey: key, orderRef: ref,
+        createdAt: serverTimestamp()
+      });
+      batch.set(doc(db, "payments", key), {
+        uid, orderId: orderDoc.id, ref, amount, baseTotal,
+        status: "pending",
+        name: order.name, phone: order.phone, mode: order.mode,
+        itemsText: order.items.map(i => i.qty + " x " + i.name).join(", "),
+        notes: order.notes || "", neededOn: order.neededOn || "",
+        utr: "",
+        createdAt: serverTimestamp(),
+        expiresAt: Timestamp.fromMillis(Date.now() + 25 * 60 * 1000)
+      });
+      try {
+        await batch.commit();
+        return { key, amount, ref, orderId: orderDoc.id };
+      } catch (e) {
+        if (e.code === "permission-denied") continue;   // amount already in use: try another
+        throw e;
+      }
+    }
+    throw new Error("busy");
+  },
+
+  watchPayment(key, callback) {
+    return onSnapshot(doc(db, "payments", key),
+      (snap) => callback(snap.exists() ? snap.data() : null),
+      (err) => console.error("watchPayment", err));
+  },
+
+  async savePaymentUtr(key, utr) {
+    try { await updateDoc(doc(db, "payments", key), { utr }); }
+    catch (e) { console.error("Could not save transaction id", e); }
+  },
+
+  async cancelUpiPayment(key, orderId) {
+    if (!this.user) return;
+    try {
+      const batch = writeBatch(db);
+      batch.update(doc(db, "payments", key), { status: "cancelled" });
+      if (orderId) batch.update(doc(db, "users", this.user.uid, "orders", orderId),
+        { payment: "UPI (not paid)" });
+      await batch.commit();
+    } catch (e) { console.error("Could not cancel payment", e); }
   }
 };
 
