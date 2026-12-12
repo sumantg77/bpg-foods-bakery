@@ -1,5 +1,16 @@
 
 (function () {
+  /* dark theme + motion on every page */
+  {
+    document.documentElement.classList.add("dark");
+    const css = document.createElement("link");
+    css.rel = "stylesheet"; css.href = "css/theme-dark.css";
+    document.head.append(css);
+    const fx = document.createElement("script");
+    fx.src = "js/fx.js"; fx.defer = true;
+    document.body.append(fx);
+  }
+
   const pages = [
     ["index.html", "Home"],
     ["products.html", "Products"],

@@ -4,6 +4,13 @@
 import { db } from "./firebase-init.js";
 import { doc, getDoc, collection, getDocs, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
+function brighten(hex) {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex); if (!m) return hex;
+  let [r, g, b] = [0, 2, 4].map(i => parseInt(m[1].substr(i, 2), 16));
+  while (0.2126 * r + 0.7152 * g + 0.0722 * b < 128 && r + g + b < 760) { r += (255 - r) * 0.1; g += (255 - g) * 0.1; b += (255 - b) * 0.1; }
+  return `rgb(${Math.round(r)},${Math.round(g)},${Math.round(b)})`;
+}
+
 export let settings = {};
 try {
   settings = (await getDoc(doc(db, "site", "settings"))).data() || {};
@@ -22,7 +29,11 @@ try {
     else el.textContent = v;
   });
   document.dispatchEvent(new Event("site:ready"));
-  if (settings.brandColor) document.documentElement.style.setProperty("--brand", settings.brandColor);
+  if (settings.brandColor) {
+    let c = settings.brandColor;
+    if (document.documentElement.classList.contains("dark")) c = brighten(c);  // keep text readable on dark
+    document.documentElement.style.setProperty("--brand", c);
+  }
 
   const gallery = document.getElementById("gallery"), peek = document.querySelector("[data-gallery-peek]");
   if (gallery || peek) {
@@ -33,11 +44,14 @@ try {
         gallery.innerHTML = "";
         const lb = document.getElementById("lightbox");
         photos.forEach(p => {
-          const img = new Image();
-          img.src = p.url; img.alt = p.caption || "Gallery photo"; img.loading = "lazy"; img.tabIndex = 0;
-          const open = () => { if (!lb) return; lb.querySelector("#lb-img").src = p.url; lb.querySelector("#lb-cap").textContent = p.caption || ""; lb.showModal(); };
-          img.onclick = open; img.onkeydown = e => { if (e.key === "Enter") open(); };
-          gallery.append(img);
+          const b = document.createElement("button"), img = new Image();
+          b.className = "shot"; b.type = "button";
+          b.setAttribute("aria-label", "Open photo: " + (p.caption || "photo"));
+          img.src = p.url; img.alt = p.caption || "Gallery photo"; img.loading = "lazy";
+          b.append(img);
+          if (p.caption) { const cap = document.createElement("span"); cap.textContent = p.caption; b.append(cap); }
+          b.onclick = () => { if (!lb) return; lb.querySelector("#lb-img").src = p.url; lb.querySelector("#lb-cap").textContent = p.caption || ""; lb.showModal(); };
+          gallery.append(b);
         });
       }
       if (peek) {
