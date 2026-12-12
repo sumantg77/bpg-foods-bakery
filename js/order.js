@@ -161,6 +161,12 @@ function sendOrder(d, payInfo) {
   }
 
   window.open(`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+
+  /* pay-later order is placed: empty the basket (UPI orders are cleared once the payment is approved) */
+  if (!payInfo) {
+    Cart.clear();
+    toast("Order sent on WhatsApp. Thank you!");
+  }
 }
 
 /* ---------- UPI payment step ---------- */

@@ -6,10 +6,14 @@ import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase
 const link = document.getElementById("auth-link");
 
 if (link) {
-  let sellerLink = null, run = 0;
+  let sellerLink = null, run = 0, wasLoggedIn = false;
 
   onAuthStateChanged(auth, async (user) => {
     const me = ++run;
+
+    // a real sign-out empties the basket so the next person starts fresh
+    if (!user && wasLoggedIn && typeof Cart !== "undefined") Cart.clear();
+    wasLoggedIn = !!user;
     if (sellerLink) { sellerLink.remove(); sellerLink = null; }
 
     if (!user) {
