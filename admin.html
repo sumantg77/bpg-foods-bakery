@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shop dashboard</title>
+<style>
+:root{--brand:#7a2e4d;--ink:#1f1b24;--mute:#6b6575;--bg:#f5f3f6;--card:#fff;--line:#e3dfe8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+[hidden]{display:none!important}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;background:var(--ink);color:#fff}
+header a,header button{color:#fff;background:none;border:1px solid #fff5;border-radius:8px;padding:6px 12px;cursor:pointer;text-decoration:none;font:inherit}
+main{max-width:860px;margin:0 auto;padding:20px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:20px}
+h1,h2{margin:0 0 12px;line-height:1.2}h2{font-size:1.15rem}
+label{display:block;font-weight:600;margin:12px 0 4px}label small{font-weight:400;color:var(--mute)}
+input,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font:inherit}
+input[type=color]{padding:2px;height:42px;width:80px}
+input:focus-visible,button:focus-visible,textarea:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.btn{background:var(--brand);color:#fff;border:0;border-radius:8px;padding:10px 18px;font:inherit;font-weight:600;cursor:pointer;margin-top:16px}
+.row{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+#logoPrev{width:96px;height:96px;border-radius:50%;object-fit:cover;border:2px solid var(--line)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-top:16px}
+figure{margin:0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+figure img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+figcaption{display:flex;justify-content:space-between;gap:6px;padding:6px 8px;font-size:.85rem}
+figcaption button{border:0;background:none;color:#b3261e;cursor:pointer;font:inherit}
+.empty,#loginErr{color:var(--mute)}#loginErr{color:#b3261e;margin:8px 0 0}
+#login{max-width:380px;margin:60px auto;padding:0 20px}
+.pay{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.meta{color:var(--mute);font-size:.9rem}
+#toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:10px 18px;border-radius:8px;opacity:0;transition:.2s}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+</style></head><body>
+<div id="login" hidden><section><h1>Shop dashboard</h1>
+<form id="loginForm"><label for="email">Email</label><input id="email" type="email" required autocomplete="username">
+<label for="password">Password</label><input id="password" type="password" required autocomplete="current-password">
+<p id="loginErr"></p><button class="btn" type="submit">Log in</button></form></section></div>
+<div id="app" hidden>
+<header><span><strong>Shop dashboard</strong> <small id="who" style="opacity:.7;margin-left:8px"></small></span><span><a href="index.html" target="_blank">View my site</a> <button id="logout" type="button">Log out</button></span></header>
+<main>
+<section><h2>Payments waiting</h2><div id="pays"><p class="empty">Loading…</p></div></section>
+<section><h2>Profile picture</h2><div class="row"><img id="logoPrev" alt="Current logo" hidden>
+<div><label for="logoFile" style="margin-top:0">Choose a new picture <small>(square works best)</small></label><input id="logoFile" type="file" accept="image/*"></div></div></section>
+<section><h2>Business details</h2>
+<form id="settingsForm">
+<label for="businessName">Business name</label><input id="businessName" required>
+<label for="tagline">Tagline</label><input id="tagline">
+<label for="about">About your shop</label><textarea id="about" rows="4"></textarea>
+<label for="whatsapp">WhatsApp number <small>(with country code, e.g. 919876543210)</small></label><input id="whatsapp" inputmode="numeric">
+<label for="upiId">UPI ID</label><input id="upiId">
+<label for="brandColor">Brand colour</label><input id="brandColor" type="color" value="#7a2e4d">
+<button class="btn" type="submit">Save changes</button></form></section>
+<section><h2>Gallery</h2>
+<label for="caption" style="margin-top:0">Caption <small>(optional, applies to photos you add next)</small></label><input id="caption">
+<label for="galleryFile">Add photos</label><input id="galleryFile" type="file" accept="image/*" multiple>
+<div class="grid" id="grid"></div></section>
+</main></div><div id="toast" role="status"></div>
+<script type="module">
+import {auth,db,CLOUDINARY} from './js/firebase-init.js';
+import {signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {doc,getDoc,setDoc,collection,addDoc,getDocs,deleteDoc,query,orderBy,serverTimestamp,onSnapshot,where,updateDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const $=id=>document.getElementById(id), fields=['businessName','tagline','about','whatsapp','upiId','brandColor'];
+let logoUrl='';
+const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2400)};
+async function upload(file){const f=new FormData();f.append('file',file);f.append('upload_preset',CLOUDINARY.preset);
+ const r=await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY.cloud}/image/upload`,{method:'POST',body:f});
+ if(!r.ok)throw new Error('upload');return (await r.json()).secure_url}
+onAuthStateChanged(auth,async u=>{$('login').hidden=!!u;$('app').hidden=!u;if(u){$('who').textContent=u.email+' | UID: '+u.uid;await loadSettings();await loadGallery();watchPayments()}});
+$('loginForm').onsubmit=async e=>{e.preventDefault();try{await signInWithEmailAndPassword(auth,$('email').value,$('password').value)}catch{$('loginErr').textContent='Wrong email or password. Try again.'}};
+$('logout').onclick=()=>signOut(auth);
+function showLogo(){$('logoPrev').src=logoUrl;$('logoPrev').hidden=!logoUrl}
+async function loadSettings(){const s=(await getDoc(doc(db,'site','settings'))).data()||{};
+ fields.forEach(k=>{if(s[k])$(k).value=s[k]});logoUrl=s.logoUrl||'';showLogo()}
+$('logoFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;
+ try{toast('Uploading…');logoUrl=await upload(f);showLogo();await setDoc(doc(db,'site','settings'),{logoUrl},{merge:true});toast('Profile picture updated')}
+ catch(e){console.error(e);toast('Picture failed: '+(e.code||e.message))}};
+$('settingsForm').onsubmit=async e=>{e.preventDefault();const d={logoUrl};fields.forEach(k=>d[k]=$(k).value.trim());
+ try{await setDoc(doc(db,'site','settings'),d,{merge:true});toast('Saved')}catch(e){console.error(e);toast('Could not save: '+(e.code||e.message))}};
+async function loadGallery(){const snap=await getDocs(query(collection(db,'gallery'),orderBy('createdAt','desc')));const g=$('grid');g.innerHTML='';
+ if(snap.empty){g.innerHTML='<p class="empty">No photos yet. Add your first photo above.</p>';return}
+ snap.forEach(d=>{const x=d.data(),fig=document.createElement('figure'),im=new Image(),cap=document.createElement('figcaption'),s=document.createElement('span'),b=document.createElement('button');
+  im.src=x.url;im.alt=x.caption||'Gallery photo';s.textContent=x.caption||'';b.type='button';b.textContent='Delete';
+  b.onclick=async()=>{if(!confirm('Delete this photo?'))return;await deleteDoc(doc(db,'gallery',d.id));toast('Photo deleted');loadGallery()};
+  cap.append(s,b);fig.append(im,cap);g.append(fig)})}
+$('galleryFile').onchange=async e=>{const files=[...e.target.files],cap=$('caption').value.trim();
+ try{for(const f of files){toast('Uploading '+f.name);await addDoc(collection(db,'gallery'),{url:await upload(f),caption:cap,createdAt:serverTimestamp()})}
+ toast('Photos added');$('caption').value='';e.target.value='';loadGallery()}catch(e){console.error(e);toast('Photo failed: '+(e.code||e.message))}};
+let unsubPays;
+function watchPayments(){if(unsubPays)unsubPays();
+ unsubPays=onSnapshot(query(collection(db,'payments'),where('status','==','pending')),snap=>{
+  const box=$('pays');box.innerHTML='';
+  if(snap.empty){box.innerHTML='<p class="empty">No payments waiting.</p>';return}
+  snap.forEach(d=>{const p=d.data(),row=document.createElement('div'),info=document.createElement('div'),amt=document.createElement('strong'),meta=document.createElement('div'),b=document.createElement('button');
+   const exp=p.expiresAt&&p.expiresAt.toMillis&&p.expiresAt.toMillis()<Date.now();
+   amt.textContent='\u20B9'+Number(p.amount||0).toFixed(2);
+   meta.className='meta';meta.textContent='Ref '+(p.ref||d.id)+' | UTR: '+(p.utr||'not entered yet')+(exp?' | expired':'');
+   info.append(amt,meta);b.className='btn';b.style.margin='0';b.textContent='Approve payment';
+   b.onclick=async()=>{if(!confirm('Approve \u20B9'+Number(p.amount||0).toFixed(2)+'? Only do this if the money is in your account.'))return;
+    try{await updateDoc(doc(db,'payments',d.id),{status:'paid',paidAt:serverTimestamp()});toast('Payment approved')}catch(e){console.error(e);toast('Could not approve: '+(e.code||e.message))}};
+   row.className='pay';row.append(info,b);box.append(row)})
+ },e=>{console.error(e);$('pays').textContent='Could not load payments: '+(e.code||e.message)})}
+</script></body></html>

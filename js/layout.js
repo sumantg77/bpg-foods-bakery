@@ -22,10 +22,10 @@
         <div class="container bar">
 
           <a class="logo" href="index.html" aria-label="BPG Foods Home">
-            <img class="logo-mark" src="images/logo.png" alt="" width="50" height="50">
+            <img class="logo-mark" data-brand="logoUrl" src="images/logo.png" alt="" width="50" height="50">
             <span class="logo-text">
-              <strong>${CONFIG.brand}</strong>
-              <small>BAKED WITH PASSION</small>
+              <strong data-brand="businessName">${CONFIG.brand}</strong>
+              <small data-brand="tagline" style="text-transform:uppercase">BAKED WITH PASSION</small>
             </span>
           </a>
 
@@ -88,11 +88,11 @@
   if (footer) {
     footer.innerHTML = `
       <div class="container foot">
-        <div><strong>${CONFIG.brand}</strong><br>${CONFIG.tagline}</div>
+        <div><strong data-brand="businessName">${CONFIG.brand}</strong><br><span data-brand="tagline">${CONFIG.tagline}</span></div>
         <div>${CONFIG.address}<br>${CONFIG.phone}</div>
         <div>${CONFIG.hours.map(h => `${h.days}: ${h.time}`).join("<br>")}</div>
       </div>
-      <p class="copy">&copy; ${new Date().getFullYear()} ${CONFIG.brand}. Website by Black Plasma.</p>
+      <p class="copy">&copy; ${new Date().getFullYear()} <span data-brand="businessName">${CONFIG.brand}</span>. Website by Black Plasma.</p>
     `;
   }
 
