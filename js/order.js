@@ -141,6 +141,9 @@ function sendOrder(d, payInfo) {
   msg += `\nTotal: ${formatPrice(Cart.total())}\n`;
   msg += `\nName: ${d.name}\nPhone: ${d.phone}\n${d.mode}`;
   if (d.mode === "Delivery") msg += `\nAddress: ${d.address}`;
+  if (d.mode === "Delivery" && Number((window.SITE_SETTINGS || {}).deliveryCharge) > 0) {
+    msg += `\nDelivery charge: ${formatPrice(Number(window.SITE_SETTINGS.deliveryCharge))} (extra)`;
+  }
   if (d.date) msg += `\nNeeded on: ${d.date}`;
   if (d.notes) msg += `\nNotes: ${d.notes}`;
 
@@ -331,6 +334,16 @@ form.addEventListener("submit", e => {
   if (d.mode === "Delivery" && !d.address) { setError("address", "Please enter your delivery address."); ok = false; }
   if (!ok) return;
 
+  const S = window.SITE_SETTINGS || {};
+  if (S.shopOpen === false) {
+    toast(S.closedMessage || "We are closed right now. Please order again when we reopen.");
+    return;
+  }
+  if (Number(S.minOrder) > 0 && Cart.total() < Number(S.minOrder)) {
+    toast("Minimum order is " + formatPrice(Number(S.minOrder)) + ".");
+    return;
+  }
+
   if (paymentChoice() === "UPI") {
     if (window.PaySuccess) PaySuccess.prime();   // lets the browser play the success sound later
     openPayPanel(d);
@@ -340,3 +353,4 @@ form.addEventListener("submit", e => {
 });
 
 drawBasket();
+document.addEventListener("products:ready", drawBasket);

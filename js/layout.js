@@ -10,6 +10,11 @@
     fx.src = "js/fx.js"; fx.defer = true;
     document.body.append(fx);
   }
+  {
+    const ps = document.createElement("script");
+    ps.type = "module"; ps.src = "js/products-sync.js";
+    document.body.append(ps);
+  }
 
   const pages = [
     ["index.html", "Home"],
@@ -101,7 +106,7 @@
       <div class="container foot">
         <div><strong data-brand="businessName">${CONFIG.brand}</strong><br><span data-brand="tagline">${CONFIG.tagline}</span></div>
         <div>${CONFIG.address}<br>${CONFIG.phone}</div>
-        <div>${CONFIG.hours.map(h => `${h.days}: ${h.time}`).join("<br>")}</div>
+        <div data-hours>${CONFIG.hours.map(h => `${h.days}: ${h.time}`).join("<br>")}</div>
       </div>
       <p class="copy">&copy; ${new Date().getFullYear()} <span data-brand="businessName">${CONFIG.brand}</span>. Website by Black Plasma.</p>
     `;
@@ -115,5 +120,6 @@
   }
 
   document.addEventListener("cart:change", updateCount);
+  document.addEventListener("products:ready", updateCount);
   updateCount();
 })();

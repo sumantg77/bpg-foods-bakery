@@ -1,0 +1,12 @@
+Add these two blocks to your Firestore rules, inside "match /databases/{database}/documents { ... }"
+(for example right after the "gallery" block), then click Publish.
+
+    match /products/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // lets the dashboard list every customer's orders in one query
+    match /{path=**}/orders/{orderId} {
+      allow read: if isAdmin();
+    }

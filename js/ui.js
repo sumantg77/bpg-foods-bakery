@@ -1,6 +1,6 @@
 function productCard(p) {
   return `
-  <article class="card reveal">
+  <article class="card reveal${p.inStock === false ? " soldout" : ""}">
     <a class="card-pic" href="product.html?id=${p.id}">
       <img src="${p.image}" alt="${p.name}" loading="lazy" onerror="this.remove()">
     </a>
@@ -9,7 +9,9 @@ function productCard(p) {
       <p>${p.description}</p>
       <div class="card-row">
         <span class="price">${formatPrice(p.price)}</span>
-        <button class="btn btn-sm" data-add="${p.id}">Add</button>
+        ${p.inStock === false
+          ? '<button class="btn btn-sm" disabled>Sold out</button>'
+          : `<button class="btn btn-sm" data-add="${p.id}">Add</button>`}
       </div>
     </div>
   </article>`;

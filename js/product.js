@@ -1,3 +1,4 @@
+function initProduct() {
 const id = Number(new URLSearchParams(location.search).get("id"));
 const product = PRODUCTS.find(p => p.id === id);
 const root = document.getElementById("detail");
@@ -34,7 +35,7 @@ if (!product) {
             <span id="qty" aria-live="polite">1</span>
             <button id="plus" aria-label="Increase quantity">+</button>
           </div>
-          <button class="btn" id="add">Add to order</button>
+          <button class="btn" id="add"${product.inStock === false ? " disabled" : ""}>${product.inStock === false ? "Sold out" : "Add to order"}</button>
           <button class="btn btn-outline" id="fav" type="button">&#9825; Save</button>
         </div>
         <a class="btn btn-outline" target="_blank" rel="noopener"
@@ -76,3 +77,6 @@ if (!product) {
      <div class="grid">${more.slice(0, 4).map(productCard).join("")}</div></div>`;
   revealOnScroll();
 }
+}
+initProduct();
+document.addEventListener("products:ready", initProduct);

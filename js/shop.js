@@ -44,3 +44,10 @@ searchEl.addEventListener("input", e => {
 
 drawChips();
 drawProducts();
+
+document.addEventListener("products:ready", () => {
+  if (state.category === "All" && CATEGORIES.includes(startCat)) state.category = startCat;
+  if (state.category !== "All" && !CATEGORIES.includes(state.category)) state.category = "All";
+  drawChips();
+  drawProducts();
+});

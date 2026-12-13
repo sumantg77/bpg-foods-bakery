@@ -1,100 +1,206 @@
 <!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Shop dashboard</title>
+<title>Shop manager</title>
 <style>
-:root{--brand:#7a2e4d;--ink:#1f1b24;--mute:#6b6575;--bg:#f5f3f6;--card:#fff;--line:#e3dfe8}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
-[hidden]{display:none!important}
-header{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;background:var(--ink);color:#fff}
-header a,header button{color:#fff;background:none;border:1px solid #fff5;border-radius:8px;padding:6px 12px;cursor:pointer;text-decoration:none;font:inherit}
-main{max-width:860px;margin:0 auto;padding:20px}
-section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:20px}
-h1,h2{margin:0 0 12px;line-height:1.2}h2{font-size:1.15rem}
-label{display:block;font-weight:600;margin:12px 0 4px}label small{font-weight:400;color:var(--mute)}
-input,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font:inherit}
-input[type=color]{padding:2px;height:42px;width:80px}
-input:focus-visible,button:focus-visible,textarea:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
-.btn{background:var(--brand);color:#fff;border:0;border-radius:8px;padding:10px 18px;font:inherit;font-weight:600;cursor:pointer;margin-top:16px}
-.row{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
-#logoPrev{width:96px;height:96px;border-radius:50%;object-fit:cover;border:2px solid var(--line)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-top:16px}
-figure{margin:0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
-figure img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
-figcaption{display:flex;justify-content:space-between;gap:6px;padding:6px 8px;font-size:.85rem}
-figcaption button{border:0;background:none;color:#b3261e;cursor:pointer;font:inherit}
-.empty,#loginErr{color:var(--mute)}#loginErr{color:#b3261e;margin:8px 0 0}
-#login{max-width:380px;margin:60px auto;padding:0 20px}
-.pay{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.meta{color:var(--mute);font-size:.9rem}
-#toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:10px 18px;border-radius:8px;opacity:0;transition:.2s}
-#toast.on{opacity:1;transform:translate(-50%,0)}
+:root{--bg:#0c0911;--card:rgba(255,255,255,.06);--line:rgba(255,255,255,.12);--ink:#f5efe9;--mute:#b5a9bd;--brand:#ff3d7f;--gold:#ffc94a;--ok:#3ddc84;--bad:#ff6b6b;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:radial-gradient(1000px 500px at 85% -10%,rgba(255,61,127,.16),transparent 60%),radial-gradient(800px 500px at -10% 40%,rgba(255,201,74,.08),transparent 60%),var(--bg) fixed;color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+h1,h2,h3{margin:0 0 10px;line-height:1.2}h2{font-size:1.2rem}h3{font-size:1.05rem}p{margin:4px 0}.mute{color:var(--mute);font-size:.9rem}
+a{color:var(--gold)}
+.glass{background:linear-gradient(145deg,rgba(255,255,255,.09),rgba(255,255,255,.03));border:1px solid var(--line);border-radius:18px;padding:18px;backdrop-filter:blur(14px);box-shadow:0 10px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.1)}
+.top{position:sticky;top:0;z-index:20;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 18px;background:rgba(12,9,17,.78);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+.brand{font:800 1.15rem system-ui}.brand small{color:var(--mute);font-weight:500;font-size:.75rem;margin-left:8px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.btn{border:0;border-radius:999px;padding:9px 18px;font:600 .92rem system-ui;cursor:pointer;color:#fff;background:linear-gradient(135deg,#ff3d7f,#d81b60);box-shadow:0 6px 20px rgba(255,61,127,.3);text-decoration:none;display:inline-block;transition:transform .2s,box-shadow .2s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(255,61,127,.55)}
+.btn.ghost{background:transparent;border:1px solid var(--line);box-shadow:none;color:var(--ink)}.btn.ghost:hover{border-color:var(--brand);box-shadow:0 0 18px rgba(255,61,127,.4)}
+.btn.danger{color:var(--bad)}.btn.ok{background:linear-gradient(135deg,#1fb862,#16924c);box-shadow:0 6px 20px rgba(31,184,98,.3)}.btn.sm{padding:6px 12px;font-size:.82rem}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.shop-pill{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 14px;font:700 .85rem system-ui;cursor:pointer}
+.shop-pill i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:var(--ok);box-shadow:0 0 10px var(--ok)}.shop-pill.closed i{background:var(--bad);box-shadow:0 0 10px var(--bad)}
+nav.tabs{display:flex;gap:6px;overflow-x:auto;padding:12px 18px 0;max-width:1100px;margin:auto}
+nav.tabs button{flex:0 0 auto;border:1px solid transparent;background:none;color:var(--mute);padding:9px 16px;border-radius:12px;font:700 .92rem system-ui;cursor:pointer;transition:.2s}
+nav.tabs button:hover{color:var(--ink)}nav.tabs button.on{color:#fff;background:rgba(255,61,127,.16);border-color:rgba(255,61,127,.5);box-shadow:0 0 18px rgba(255,61,127,.3)}
+.badge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;margin-left:6px;border-radius:99px;background:var(--gold);color:#1b1023;font-size:.72rem}
+main{max-width:1100px;margin:auto;padding:18px}.grid{display:grid;gap:14px}.kpis{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.kpi b{display:block;font:800 1.9rem system-ui;margin-top:4px;color:#fff}.kpi span{color:var(--mute);font-size:.85rem}
+.two{grid-template-columns:2fr 1fr}@media(max-width:800px){.two{grid-template-columns:1fr}}
+label{display:block;font-weight:600;margin:12px 0 4px;font-size:.92rem}label small{font-weight:400;color:var(--mute)}
+input,textarea,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.06);color:var(--ink);font:inherit}
+input[type=checkbox]{width:auto}input[type=color]{height:42px;width:80px;padding:2px}select option{background:#1a1222}
+input:focus,textarea:focus,select:focus{outline:0;border-color:var(--brand);box-shadow:0 0 14px rgba(255,61,127,.4)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:6px 14px;cursor:pointer;font:600 .85rem system-ui}
+.chip[aria-pressed=true]{background:var(--brand);border-color:var(--brand);box-shadow:0 0 16px rgba(255,61,127,.5)}
+.pill{display:inline-block;padding:2px 11px;border-radius:99px;font:700 .75rem system-ui;background:rgba(255,255,255,.1)}
+.pill.new{background:var(--gold);color:#1b1023}.pill.preparing{background:#6ea8ff;color:#08142b}.pill.ready{background:var(--ok);color:#06240f}.pill.done{background:rgba(255,255,255,.14)}.pill.cancelled{background:rgba(255,107,107,.25);color:var(--bad)}.pill.warn{background:rgba(255,201,74,.2);color:var(--gold)}.pill.ok{background:rgba(61,220,132,.16);color:var(--ok)}
+.ocard{display:grid;gap:4px;transition:box-shadow .3s,border-color .3s}.ocard:hover{border-color:rgba(255,61,127,.6);box-shadow:0 0 0 1px rgba(255,61,127,.4),0 14px 40px rgba(255,61,127,.25)}
+.ocard header{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.ocard header strong{font-size:1.25rem}.ocard footer{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.list{grid-template-columns:repeat(auto-fill,minmax(310px,1fr))}
+.pcard{padding:0;overflow:hidden;display:flex;flex-direction:column}.pcard img{width:100%;aspect-ratio:4/3;object-fit:cover;background:rgba(255,255,255,.05)}.pcard .b{padding:14px;display:grid;gap:6px;flex:1}.pcard.off img{filter:grayscale(1);opacity:.55}
+.bars{display:flex;align-items:flex-end;gap:10px;height:170px;margin-top:10px}.bar{flex:1;display:grid;gap:6px;justify-items:center;align-content:end;height:100%}.bar i{display:block;width:100%;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,var(--brand),#7a1f45);box-shadow:0 0 18px rgba(255,61,127,.4);min-height:3px;transition:height .8s cubic-bezier(.2,.7,.2,1)}.bar span{font-size:.72rem;color:var(--mute)}.bar em{font:700 .72rem system-ui;font-style:normal}
+.top5 li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}ul.top5{list-style:none;margin:0;padding:0}
+#login{max-width:380px;margin:80px auto;padding:0 18px}#err{color:var(--bad);min-height:1.3em}
+.logo{width:88px;height:88px;border-radius:50%;object-fit:cover;border:2px solid var(--line)}
+dialog{border:1px solid var(--line);border-radius:18px;background:#150f1c;color:var(--ink);max-width:560px;width:92vw;padding:20px}dialog::backdrop{background:rgba(0,0,0,.7);backdrop-filter:blur(4px)}
+#toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,30px);background:#2a1230;border:1px solid var(--line);padding:10px 20px;border-radius:99px;opacity:0;transition:.25s;z-index:60}#toast.on{opacity:1;transform:translate(-50%,0)}
+.empty{color:var(--mute);padding:24px;text-align:center}
+@media(max-width:600px){main{padding:12px}.top{padding:8px 12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
-<div id="login" hidden><section><h1>Shop dashboard</h1>
-<form id="loginForm"><label for="email">Email</label><input id="email" type="email" required autocomplete="username">
-<label for="password">Password</label><input id="password" type="password" required autocomplete="current-password">
-<p id="loginErr"></p><button class="btn" type="submit">Log in</button></form></section></div>
+<div id="login" hidden><div class="glass"><h1>Shop manager</h1><p class="mute">Log in with the shop owner account.</p>
+<form id="loginForm"><label for="email">Email</label><input id="email" type="email" required autocomplete="username"><label for="password">Password</label><input id="password" type="password" required autocomplete="current-password"><p id="err"></p><button class="btn" type="submit">Log in</button></form></div></div>
+<div id="gate" hidden style="max-width:520px;margin:80px auto;padding:0 18px"><div class="glass"><h2>Owner access only</h2><p class="mute">This account is not in the <b>admins</b> list. Add a document with this ID to the <b>admins</b> collection in Firestore:</p><p><code id="gateUid"></code></p><button class="btn ghost" id="gateOut" type="button">Log out</button></div></div>
 <div id="app" hidden>
-<header><span><strong>Shop dashboard</strong> <small id="who" style="opacity:.7;margin-left:8px"></small></span><span><a href="index.html" target="_blank">View my site</a> <button id="logout" type="button">Log out</button></span></header>
+<div class="top"><div class="brand"><span id="bizName">Shop manager</span><small id="who"></small></div>
+<div class="row"><button class="shop-pill" id="shopPill" type="button" title="Open or close the shop for orders"><i></i><span>Shop open</span></button><a class="btn ghost sm" href="index.html" target="_blank">View site</a><button class="btn ghost sm" id="logout" type="button">Log out</button></div></div>
+<nav class="tabs" id="tabs">
+<button data-tab="overview">Overview</button><button data-tab="orders">Orders<span class="badge" id="bOrders" hidden></span></button><button data-tab="payments">Payments<span class="badge" id="bPay" hidden></span></button><button data-tab="products">Products</button><button data-tab="gallery">Gallery</button><button data-tab="shop">Shop &amp; branding</button></nav>
 <main>
-<section><h2>Payments waiting</h2><div id="pays"><p class="empty">Loading…</p></div></section>
-<section><h2>Profile picture</h2><div class="row"><img id="logoPrev" alt="Current logo" hidden>
-<div><label for="logoFile" style="margin-top:0">Choose a new picture <small>(square works best)</small></label><input id="logoFile" type="file" accept="image/*"></div></div></section>
-<section><h2>Business details</h2>
-<form id="settingsForm">
-<label for="businessName">Business name</label><input id="businessName" required>
-<label for="tagline">Tagline</label><input id="tagline">
-<label for="about">About your shop</label><textarea id="about" rows="4"></textarea>
-<label for="whatsapp">WhatsApp number <small>(with country code, e.g. 919876543210)</small></label><input id="whatsapp" inputmode="numeric">
-<label for="upiId">UPI ID</label><input id="upiId">
-<label for="brandColor">Brand colour</label><input id="brandColor" type="color" value="#7a2e4d">
-<button class="btn" type="submit">Save changes</button></form></section>
-<section><h2>Gallery</h2>
-<label for="caption" style="margin-top:0">Caption <small>(optional, applies to photos you add next)</small></label><input id="caption">
-<label for="galleryFile">Add photos</label><input id="galleryFile" type="file" accept="image/*" multiple>
-<div class="grid" id="grid"></div></section>
-</main></div><div id="toast" role="status"></div>
+<section id="tab-overview" hidden>
+<div class="grid kpis"><div class="glass kpi"><span>Today's revenue</span><b id="kRev">0</b></div><div class="glass kpi"><span>Today's orders</span><b id="kOrd">0</b></div><div class="glass kpi"><span>Waiting for you</span><b id="kNew">0</b></div><div class="glass kpi"><span>Average order (7 days)</span><b id="kAvg">0</b></div></div>
+<div class="grid two" style="margin-top:14px"><div class="glass"><h2>Last 7 days</h2><p class="mute">Revenue per day, cancelled orders and unpaid UPI left out.</p><div class="bars" id="bars"></div></div>
+<div class="glass"><h2>Best sellers</h2><p class="mute">Last 30 days</p><ul class="top5" id="top5"></ul></div></div>
+<div class="glass" style="margin-top:14px"><h2>Latest orders</h2><div class="grid list" id="latest"></div></div></section>
+<section id="tab-orders" hidden><div class="row" style="justify-content:space-between"><div class="chips" id="ochips"></div><input id="osearch" placeholder="Search name, phone, ref or item" style="max-width:280px"></div><div class="grid list" id="olist"></div></section>
+<section id="tab-payments" hidden><div class="glass"><h2>Payments waiting</h2><p class="mute">Approve only when the exact amount, including the paise, reached your UPI app or bank.</p><div class="grid list" id="pwait"></div></div><div class="glass" style="margin-top:14px"><h2>Recently paid</h2><div class="grid list" id="ppaid"></div></div></section>
+<section id="tab-products" hidden><div class="row" style="justify-content:space-between;margin-bottom:12px"><div><h2 style="margin:0">Products</h2><p class="mute" id="pcount"></p></div><div class="row"><button class="btn ghost" id="importBtn" type="button" hidden>Import starter menu</button><button class="btn" id="addProd" type="button">+ Add product</button></div></div><div class="grid list" id="plist"></div></section>
+<section id="tab-gallery" hidden><div class="glass"><h2>Gallery</h2><label for="caption">Caption <small>(optional, for the photos you add next)</small></label><input id="caption"><label for="galleryFile">Add photos</label><input id="galleryFile" type="file" accept="image/*" multiple><div class="grid list" id="gridG" style="margin-top:14px"></div></div></section>
+<section id="tab-shop" hidden><div class="grid two">
+<div class="glass"><h2>Shop rules</h2><form id="rulesForm"><label for="announcement">Announcement banner <small>(shown at the top of the site, leave empty for none)</small></label><input id="announcement" placeholder="Free delivery on orders above 999 this week">
+<label for="closedMessage">Message when the shop is closed</label><input id="closedMessage" placeholder="We are closed right now. Orders reopen at 8 am.">
+<label>Opening hours</label><div class="grid" style="gap:8px"><div class="row"><input id="h1d" placeholder="Mon to Sat" style="flex:1"><input id="h1t" placeholder="8 am to 9 pm" style="flex:1"></div><div class="row"><input id="h2d" placeholder="Sunday" style="flex:1"><input id="h2t" placeholder="9 am to 8 pm" style="flex:1"></div><div class="row"><input id="h3d" placeholder="(optional)" style="flex:1"><input id="h3t" placeholder="(optional)" style="flex:1"></div></div>
+<div class="row"><div style="flex:1"><label for="deliveryCharge">Delivery charge (₹)</label><input id="deliveryCharge" type="number" min="0"></div><div style="flex:1"><label for="minOrder">Minimum order (₹)</label><input id="minOrder" type="number" min="0"></div></div><button class="btn" type="submit" style="margin-top:16px">Save shop rules</button></form></div>
+<div class="glass"><h2>Branding</h2><div class="row"><img id="logoPrev" class="logo" alt="" hidden><div><label for="logoFile" style="margin-top:0">Profile picture</label><input id="logoFile" type="file" accept="image/*"></div></div>
+<form id="brandForm"><label for="businessName">Business name</label><input id="businessName" required><label for="tagline">Tagline</label><input id="tagline"><label for="about">About your shop</label><textarea id="about" rows="3"></textarea><label for="whatsapp">WhatsApp number <small>(with country code, e.g. 919876543210)</small></label><input id="whatsapp" inputmode="numeric"><label for="upiId">UPI ID</label><input id="upiId"><label for="brandColor">Brand colour</label><input id="brandColor" type="color" value="#ff3d7f"><br><button class="btn" type="submit" style="margin-top:16px">Save branding</button></form></div></div></section>
+</main></div>
+<dialog id="pdlg"><form id="pform"><h2 id="pdTitle">Add product</h2><input type="hidden" id="pId">
+<label for="pName">Name</label><input id="pName" required>
+<div class="row"><div style="flex:1"><label for="pCategory">Category</label><input id="pCategory" list="cats" required><datalist id="cats"></datalist></div><div style="flex:1"><label for="pPrice">Price (₹)</label><input id="pPrice" type="number" min="1" step="1" required></div></div>
+<label for="pDesc">Description</label><textarea id="pDesc" rows="3"></textarea>
+<label for="pFile">Photo <small>(upload, or paste an image path below)</small></label><input id="pFile" type="file" accept="image/*"><input id="pImage" placeholder="images/my-cake.jpg or a link" style="margin-top:6px">
+<div class="row" style="margin-top:12px"><label style="margin:0"><input type="checkbox" id="pStock" checked> In stock</label><label style="margin:0"><input type="checkbox" id="pFeat"> Featured on home page</label></div>
+<div class="row" style="margin-top:18px;justify-content:flex-end"><button class="btn ghost" type="button" id="pCancel">Cancel</button><button class="btn" type="submit">Save product</button></div></form></dialog>
+<div id="toast" role="status"></div>
 <script type="module">
 import {auth,db,CLOUDINARY} from './js/firebase-init.js';
 import {signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {doc,getDoc,setDoc,collection,addDoc,getDocs,deleteDoc,query,orderBy,serverTimestamp,onSnapshot,where,updateDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-const $=id=>document.getElementById(id), fields=['businessName','tagline','about','whatsapp','upiId','brandColor'];
-let logoUrl='';
-const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2400)};
-async function upload(file){const f=new FormData();f.append('file',file);f.append('upload_preset',CLOUDINARY.preset);
- const r=await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY.cloud}/image/upload`,{method:'POST',body:f});
- if(!r.ok)throw new Error('upload');return (await r.json()).secure_url}
-onAuthStateChanged(auth,async u=>{$('login').hidden=!!u;$('app').hidden=!u;if(u){$('who').textContent=u.email+' | UID: '+u.uid;await loadSettings();await loadGallery();watchPayments()}});
-$('loginForm').onsubmit=async e=>{e.preventDefault();try{await signInWithEmailAndPassword(auth,$('email').value,$('password').value)}catch{$('loginErr').textContent='Wrong email or password. Try again.'}};
-$('logout').onclick=()=>signOut(auth);
-function showLogo(){$('logoPrev').src=logoUrl;$('logoPrev').hidden=!logoUrl}
-async function loadSettings(){const s=(await getDoc(doc(db,'site','settings'))).data()||{};
- fields.forEach(k=>{if(s[k])$(k).value=s[k]});logoUrl=s.logoUrl||'';showLogo()}
-$('logoFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;
- try{toast('Uploading…');logoUrl=await upload(f);showLogo();await setDoc(doc(db,'site','settings'),{logoUrl},{merge:true});toast('Profile picture updated')}
- catch(e){console.error(e);toast('Picture failed: '+(e.code||e.message))}};
-$('settingsForm').onsubmit=async e=>{e.preventDefault();const d={logoUrl};fields.forEach(k=>d[k]=$(k).value.trim());
- try{await setDoc(doc(db,'site','settings'),d,{merge:true});toast('Saved')}catch(e){console.error(e);toast('Could not save: '+(e.code||e.message))}};
-async function loadGallery(){const snap=await getDocs(query(collection(db,'gallery'),orderBy('createdAt','desc')));const g=$('grid');g.innerHTML='';
- if(snap.empty){g.innerHTML='<p class="empty">No photos yet. Add your first photo above.</p>';return}
- snap.forEach(d=>{const x=d.data(),fig=document.createElement('figure'),im=new Image(),cap=document.createElement('figcaption'),s=document.createElement('span'),b=document.createElement('button');
-  im.src=x.url;im.alt=x.caption||'Gallery photo';s.textContent=x.caption||'';b.type='button';b.textContent='Delete';
-  b.onclick=async()=>{if(!confirm('Delete this photo?'))return;await deleteDoc(doc(db,'gallery',d.id));toast('Photo deleted');loadGallery()};
-  cap.append(s,b);fig.append(im,cap);g.append(fig)})}
-$('galleryFile').onchange=async e=>{const files=[...e.target.files],cap=$('caption').value.trim();
- try{for(const f of files){toast('Uploading '+f.name);await addDoc(collection(db,'gallery'),{url:await upload(f),caption:cap,createdAt:serverTimestamp()})}
- toast('Photos added');$('caption').value='';e.target.value='';loadGallery()}catch(e){console.error(e);toast('Photo failed: '+(e.code||e.message))}};
-let unsubPays;
-function watchPayments(){if(unsubPays)unsubPays();
- unsubPays=onSnapshot(query(collection(db,'payments'),where('status','==','pending')),snap=>{
-  const box=$('pays');box.innerHTML='';
-  if(snap.empty){box.innerHTML='<p class="empty">No payments waiting.</p>';return}
-  snap.forEach(d=>{const p=d.data(),row=document.createElement('div'),info=document.createElement('div'),amt=document.createElement('strong'),meta=document.createElement('div'),b=document.createElement('button');
-   const exp=p.expiresAt&&p.expiresAt.toMillis&&p.expiresAt.toMillis()<Date.now();
-   amt.textContent='\u20B9'+Number(p.amount||0).toFixed(2);
-   meta.className='meta';meta.textContent='Ref '+(p.ref||d.id)+' | UTR: '+(p.utr||'not entered yet')+(exp?' | expired':'');
-   info.append(amt,meta);b.className='btn';b.style.margin='0';b.textContent='Approve payment';
-   b.onclick=async()=>{if(!confirm('Approve \u20B9'+Number(p.amount||0).toFixed(2)+'? Only do this if the money is in your account.'))return;
-    try{await updateDoc(doc(db,'payments',d.id),{status:'paid',paidAt:serverTimestamp()});toast('Payment approved')}catch(e){console.error(e);toast('Could not approve: '+(e.code||e.message))}};
-   row.className='pay';row.append(info,b);box.append(row)})
- },e=>{console.error(e);$('pays').textContent='Could not load payments: '+(e.code||e.message)})}
+import {doc,getDoc,setDoc,updateDoc,deleteDoc,addDoc,collection,collectionGroup,query,orderBy,limit,onSnapshot,writeBatch,serverTimestamp,Timestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>'\u20B9'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2});
+const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2600)};
+const toDate=ts=>ts&&ts.toDate?ts.toDate():new Date();
+const ago=ts=>{if(!ts||!ts.toDate)return 'just now';const m=Math.round((Date.now()-ts.toDate())/6e4);if(m<1)return 'just now';if(m<60)return m+' min ago';const h=Math.floor(m/60);return h<24?h+' h ago':ts.toDate().toLocaleDateString('en-IN')};
+const S={settings:{},orders:[],payments:[],products:[],gallery:[],ofilter:'all',oterm:''},unsubs=[];
+let firstOrders=true;
+async function upload(file){const f=new FormData();f.append('file',file);f.append('upload_preset',CLOUDINARY.preset);const r=await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY.cloud}/image/upload`,{method:'POST',body:f});if(!r.ok)throw new Error('upload');return(await r.json()).secure_url}
+function beep(){try{const c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.frequency.value=880;g.gain.setValueAtTime(.001,c.currentTime);g.gain.exponentialRampToValueAtTime(.2,c.currentTime+.02);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.45);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.45)}catch{}}
+async function saveSettings(p){await setDoc(doc(db,'site','settings'),p,{merge:true});Object.assign(S.settings,p)}
+/* ---------- auth ---------- */
+onAuthStateChanged(auth,async u=>{
+ unsubs.splice(0).forEach(f=>f());$('login').hidden=!!u;$('app').hidden=true;$('gate').hidden=true;if(!u)return;
+ let ok=false;try{ok=(await getDoc(doc(db,'admins',u.uid))).exists()}catch{}
+ if(!ok){$('gateUid').textContent=u.uid;$('gate').hidden=false;return}
+ $('app').hidden=false;$('who').textContent=u.email;firstOrders=true;start();show((location.hash||'#overview').slice(1))});
+$('loginForm').onsubmit=async e=>{e.preventDefault();try{await signInWithEmailAndPassword(auth,$('email').value,$('password').value)}catch{$('err').textContent='Wrong email or password.'}};
+$('logout').onclick=$('gateOut').onclick=()=>signOut(auth);
+/* ---------- tabs ---------- */
+const TABS=['overview','orders','payments','products','gallery','shop'];
+function show(t){if(!TABS.includes(t))t='overview';TABS.forEach(x=>{$('tab-'+x).hidden=x!==t});document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));if(location.hash!=='#'+t)history.replaceState(null,'','#'+t)}
+$('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)show(b.dataset.tab)};addEventListener('hashchange',()=>show(location.hash.slice(1)));
+/* ---------- live data ---------- */
+const fail=(el,e)=>{console.error(e);el.innerHTML=`<p class="empty">Could not load (${esc(e.code||e.message)}). Check the Firestore rules.</p>`};
+async function start(){
+ try{S.settings=(await getDoc(doc(db,'site','settings'))).data()||{}}catch(e){console.error(e)}fillSettings();
+ unsubs.push(onSnapshot(collectionGroup(db,'orders'),snap=>{
+  S.orders=snap.docs.map(d=>({path:d.ref.path,ref:d.ref,uid:d.ref.parent.parent.id,...d.data()})).sort((a,b)=>toDate(b.createdAt)-toDate(a.createdAt));
+  if(!firstOrders&&snap.docChanges().some(c=>c.type==='added')){beep();toast('New order received')}firstOrders=false;renderOrders();renderOverview();badges()},e=>fail($('olist'),e)));
+ unsubs.push(onSnapshot(query(collection(db,'payments'),orderBy('createdAt','desc'),limit(60)),s=>{S.payments=s.docs.map(d=>({key:d.id,...d.data()}));renderPayments();badges()},e=>fail($('pwait'),e)));
+ unsubs.push(onSnapshot(collection(db,'products'),s=>{S.products=s.docs.map(d=>d.data()).sort((a,b)=>a.id-b.id);renderProducts()},e=>fail($('plist'),e)));
+ unsubs.push(onSnapshot(query(collection(db,'gallery'),orderBy('createdAt','desc')),s=>{S.gallery=s.docs.map(d=>({id:d.id,...d.data()}));renderGallery()},e=>fail($('gridG'),e)));
+}
+function badges(){const n=S.orders.filter(o=>st(o)==='new').length,p=S.payments.filter(x=>x.status==='pending').length;
+ [['bOrders',n],['bPay',p]].forEach(([id,v])=>{$(id).textContent=v;$(id).hidden=!v});document.title=(n+p?`(${n+p}) `:'')+'Shop manager'}
+/* ---------- orders ---------- */
+const STATUS={new:'New',preparing:'Preparing',ready:'Ready',done:'Completed',cancelled:'Cancelled'};
+const NEXT={new:['preparing',()=>'Start preparing'],preparing:['ready',()=>'Mark ready'],ready:['done',o=>o.mode==='Delivery'?'Mark delivered':'Mark picked up']};
+const st=o=>o.status||'new';
+const unpaid=o=>/waiting|not paid/i.test(o.payment||'');
+function wa(o){const n=String(o.phone||'').replace(/\D/g,''),p=n.length===10?'91'+n:n,r=o.orderRef?' '+o.orderRef:'';
+ const m={new:`Hi ${o.name}, we received your order${r}. Thank you!`,preparing:`Hi ${o.name}, your order${r} is being prepared.`,ready:`Hi ${o.name}, your order${r} is ready for ${o.mode==='Delivery'?'delivery':'pickup'}.`,done:`Hi ${o.name}, thank you for ordering from us. Hope you enjoy it!`,cancelled:`Hi ${o.name}, sorry, we had to cancel your order${r}.`}[st(o)];
+ return `https://wa.me/${p}?text=${encodeURIComponent(m)}`}
+function ocard(o){const s=st(o),nx=NEXT[s],items=(o.items||[]).map(i=>`${i.qty} \u00D7 ${esc(i.name)}`).join(', ');
+ return `<article class="glass ocard" data-p="${esc(o.path)}"><header><span class="pill ${s}">${STATUS[s]}</span><strong>${money(o.total)}</strong><span class="mute">${esc(o.orderRef||'')} \u00B7 ${ago(o.createdAt)}</span></header>
+ <p><b>${esc(o.name)}</b> \u00B7 <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a></p><p>${items}</p>
+ <p class="mute">${esc(o.mode)}${o.mode==='Delivery'&&o.address?' \u00B7 '+esc(o.address):''}${o.neededOn?' \u00B7 needed '+esc(o.neededOn):''}</p>${o.notes?`<p class="mute">Notes: ${esc(o.notes)}</p>`:''}
+ <p><span class="pill ${unpaid(o)?'warn':'ok'}">${esc(o.payment||'')}</span></p>
+ <footer>${nx?`<button class="btn sm" data-act="next">${nx[1](o)}</button>`:''}<a class="btn ghost sm" target="_blank" rel="noopener" href="${wa(o)}">WhatsApp</a>${s!=='done'&&s!=='cancelled'?'<button class="btn ghost danger sm" data-act="cancel">Cancel</button>':''}</footer></article>`}
+function renderOrders(){const c={all:S.orders.length};Object.keys(STATUS).forEach(k=>c[k]=S.orders.filter(o=>st(o)===k).length);
+ $('ochips').innerHTML=[['all','All'],...Object.entries(STATUS)].map(([k,l])=>`<button class="chip" data-f="${k}" aria-pressed="${S.ofilter===k}">${l} ${c[k]}</button>`).join('');
+ const t=S.oterm.toLowerCase(),list=S.orders.filter(o=>(S.ofilter==='all'||st(o)===S.ofilter)&&(!t||[o.name,o.phone,o.orderRef,...(o.items||[]).map(i=>i.name)].join(' ').toLowerCase().includes(t)));
+ $('olist').innerHTML=list.length?list.map(ocard).join(''):'<p class="empty">No orders here yet.</p>'}
+$('ochips').onclick=e=>{const b=e.target.closest('[data-f]');if(b){S.ofilter=b.dataset.f;renderOrders()}};
+$('osearch').oninput=e=>{S.oterm=e.target.value.trim();renderOrders()};
+async function orderAct(e){const b=e.target.closest('[data-act]');if(!b)return;const o=S.orders.find(x=>x.path===b.closest('[data-p]').dataset.p);if(!o)return;
+ let to;if(b.dataset.act==='next')to=NEXT[st(o)][0];else{if(!confirm('Cancel this order?'))return;to='cancelled'}
+ b.disabled=true;try{await updateDoc(o.ref,{status:to,statusAt:serverTimestamp()});toast('Order marked '+STATUS[to].toLowerCase())}catch(err){console.error(err);toast('Could not update: '+(err.code||err.message));b.disabled=false}}
+$('olist').onclick=orderAct;$('latest').onclick=orderAct;
+/* ---------- overview ---------- */
+const counted=o=>st(o)!=='cancelled'&&!unpaid(o);
+function countUp(el,to,fmt){const t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/700);el.textContent=fmt(to*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f)})(t0)}
+function renderOverview(){const d0=new Date();d0.setHours(0,0,0,0);const today=S.orders.filter(o=>toDate(o.createdAt)>=d0&&st(o)!=='cancelled');
+ countUp($('kRev'),today.filter(counted).reduce((s,o)=>s+Number(o.total||0),0),money);countUp($('kOrd'),today.length,v=>Math.round(v));
+ countUp($('kNew'),S.orders.filter(o=>st(o)==='new').length,v=>Math.round(v));
+ const days=[...Array(7)].map((_,i)=>{const d=new Date(d0);d.setDate(d.getDate()-(6-i));return{d,sum:0,n:0}});
+ S.orders.filter(counted).forEach(o=>{const t=toDate(o.createdAt);const x=days.find(k=>t>=k.d&&t<new Date(k.d.getTime()+864e5));if(x){x.sum+=Number(o.total||0);x.n++}});
+ const max=Math.max(1,...days.map(x=>x.sum)),tot=days.reduce((s,x)=>s+x.sum,0),cnt=days.reduce((s,x)=>s+x.n,0);
+ countUp($('kAvg'),cnt?tot/cnt:0,money);
+ $('bars').innerHTML=days.map(x=>`<div class="bar"><em>${x.sum?money(x.sum):''}</em><i style="height:${Math.max(2,x.sum/max*100)}%"></i><span>${x.d.toLocaleDateString('en-IN',{weekday:'short'})}</span></div>`).join('');
+ const since=Date.now()-30*864e5,m={};S.orders.filter(o=>counted(o)&&toDate(o.createdAt)>=since).forEach(o=>(o.items||[]).forEach(i=>{m[i.name]=(m[i.name]||0)+Number(i.qty||0)}));
+ const top=Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,5);
+ $('top5').innerHTML=top.length?top.map(([n,q],i)=>`<li><span>${i+1}. ${esc(n)}</span><b>${q}</b></li>`).join(''):'<li class="mute">No sales yet.</li>';
+ $('latest').innerHTML=S.orders.slice(0,4).map(ocard).join('')||'<p class="empty">Orders will show up here.</p>'}
+/* ---------- payments ---------- */
+function pcard(p,w){const late=p.expiresAt&&p.expiresAt.toDate&&p.expiresAt.toDate()<Date.now();
+ return `<article class="glass ocard"><header><span class="pill ${w?'warn':'ok'}">${w?(late?'Expired, may be late':'Waiting'):'Paid'}</span><strong>${money(p.amount)}</strong><span class="mute">ref ${esc(p.ref)} \u00B7 ${ago(p.createdAt)}</span></header>
+ <p><b>${esc(p.name)}</b> \u00B7 ${esc(p.phone)}</p><p>${esc(p.itemsText)}</p><p class="mute">${esc(p.mode)}${p.neededOn?' \u00B7 needed '+esc(p.neededOn):''}</p>${p.utr?`<p class="mute">Customer's transaction ID: <b>${esc(p.utr)}</b></p>`:''}
+ ${w?`<footer><button class="btn ok sm" data-ap="${esc(p.key)}">Approve ${money(p.amount)} received</button></footer>`:''}</article>`}
+function renderPayments(){const w=S.payments.filter(p=>p.status==='pending'),d=S.payments.filter(p=>p.status==='paid').slice(0,12);
+ $('pwait').innerHTML=w.length?w.map(p=>pcard(p,1)).join(''):'<p class="empty">No payments waiting.</p>';$('ppaid').innerHTML=d.length?d.map(p=>pcard(p,0)).join(''):'<p class="empty">Nothing yet.</p>'}
+$('pwait').onclick=async e=>{const b=e.target.closest('[data-ap]');if(!b)return;const p=S.payments.find(x=>x.key===b.dataset.ap);if(!p)return;
+ if(!confirm(`Did ${money(p.amount)} reach your UPI app or bank from ${p.name}?\n\nOnly approve if you can see this exact amount.`))return;
+ b.disabled=true;try{const w=writeBatch(db);w.update(doc(db,'payments',p.key),{status:'paid',paidAt:serverTimestamp(),expiresAt:Timestamp.fromMillis(Date.now()+2*36e5)});
+  if(p.uid&&p.orderId)w.update(doc(db,'users',p.uid,'orders',p.orderId),{payment:'UPI (paid)',paymentStatus:'paid'});await w.commit();toast('Payment approved')}catch(err){console.error(err);toast('Could not approve: '+(err.code||err.message));b.disabled=false}};
+/* ---------- products ---------- */
+const STARTER=[{id:1,name:'Chocolate Truffle Cake',category:'Cakes',price:650,image:'images/chocolate-truffle.jpg',description:'Dark chocolate sponge layered with truffle ganache. 500 g.'},{id:2,name:'Butter Croissant',category:'Pastries',price:80,image:'images/croissant.jpg',description:'Flaky, layered and baked golden with real butter.'},{id:3,name:'Sourdough Loaf',category:'Breads',price:180,image:'images/sourdough.jpg',description:'Slow fermented for 24 hours. Crisp crust, soft crumb.'},{id:4,name:'Choco Chip Cookies',category:'Cookies',price:150,image:'images/choco-chip.jpg',description:'Chewy centre, crisp edges. Box of 6.'},{id:5,name:'Veg Puff',category:'Snacks',price:40,image:'images/veg-puff.jpg',description:'Flaky puff pastry with spiced vegetable filling.'}];
+function renderProducts(){$('pcount').textContent=S.products.length+' products'+(S.products.length?'':' (the site shows its built-in menu until you add one)');$('importBtn').hidden=S.products.length>0;
+ $('cats').innerHTML=[...new Set(['Cakes','Pastries','Breads','Cookies','Snacks',...S.products.map(p=>p.category)])].map(c=>`<option value="${esc(c)}">`).join('');
+ $('plist').innerHTML=S.products.length?S.products.map(p=>`<article class="glass pcard ${p.inStock===false?'off':''}"><img src="${esc(p.image)}" alt="" onerror="this.style.visibility='hidden'"><div class="b"><div class="row" style="justify-content:space-between"><b>${esc(p.name)}</b><b style="color:var(--gold)">${money(p.price)}</b></div><span class="mute">${esc(p.category)}${p.featured?' \u00B7 \u2605 featured':''}</span>
+ <div class="row" style="margin-top:6px"><button class="btn ghost sm" data-pa="stock" data-id="${p.id}">${p.inStock===false?'Mark in stock':'Mark sold out'}</button><button class="btn ghost sm" data-pa="edit" data-id="${p.id}">Edit</button><button class="btn ghost danger sm" data-pa="del" data-id="${p.id}">Delete</button></div></div></article>`).join(''):'<p class="empty">No products yet. Add your first one, or import the starter menu.</p>'}
+$('importBtn').onclick=async()=>{const w=writeBatch(db);STARTER.forEach(p=>w.set(doc(db,'products',String(p.id)),{...p,inStock:true,featured:p.id<=4,createdAt:serverTimestamp()}));try{await w.commit();toast('Starter menu imported')}catch(e){toast('Could not import: '+(e.code||e.message))}};
+$('addProd').onclick=()=>{$('pform').reset();$('pId').value='';$('pStock').checked=true;$('pdTitle').textContent='Add product';$('pdlg').showModal()};
+$('pCancel').onclick=()=>$('pdlg').close();
+$('plist').onclick=async e=>{const b=e.target.closest('[data-pa]');if(!b)return;const p=S.products.find(x=>x.id==b.dataset.id);if(!p)return;
+ if(b.dataset.pa==='edit'){$('pId').value=p.id;$('pName').value=p.name;$('pCategory').value=p.category;$('pPrice').value=p.price;$('pDesc').value=p.description||'';$('pImage').value=p.image||'';$('pStock').checked=p.inStock!==false;$('pFeat').checked=!!p.featured;$('pdTitle').textContent='Edit product';$('pdlg').showModal()}
+ else if(b.dataset.pa==='stock'){await updateDoc(doc(db,'products',String(p.id)),{inStock:p.inStock===false});toast(p.inStock===false?'Back in stock':'Marked sold out')}
+ else if(confirm(`Delete "${p.name}"? Customers will no longer see it.`)){await deleteDoc(doc(db,'products',String(p.id)));toast('Product deleted')}};
+$('pFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{toast('Uploading photo\u2026');$('pImage').value=await upload(f);toast('Photo ready')}catch{toast('Photo upload failed. Check the Cloudinary settings.')}};
+$('pform').onsubmit=async e=>{e.preventDefault();const id=Number($('pId').value)||Math.max(0,...S.products.map(p=>p.id))+1;
+ const d={id,name:$('pName').value.trim(),category:$('pCategory').value.trim(),price:Number($('pPrice').value),description:$('pDesc').value.trim(),image:$('pImage').value.trim(),inStock:$('pStock').checked,featured:$('pFeat').checked};
+ try{await setDoc(doc(db,'products',String(id)),d,{merge:true});$('pdlg').close();toast('Product saved')}catch(err){console.error(err);toast('Could not save: '+(err.code||err.message))}};
+/* ---------- gallery ---------- */
+function renderGallery(){$('gridG').innerHTML=S.gallery.length?'':'<p class="empty">No photos yet.</p>';S.gallery.forEach(x=>{const a=document.createElement('article'),im=new Image(),b=document.createElement('button');a.className='glass pcard';im.src=x.url;im.alt=x.caption||'';const bb=document.createElement('div');bb.className='b';bb.innerHTML=`<span class="mute">${esc(x.caption||'')}</span>`;b.className='btn ghost danger sm';b.textContent='Delete';b.onclick=async()=>{if(confirm('Delete this photo?')){await deleteDoc(doc(db,'gallery',x.id));toast('Photo deleted')}};bb.append(b);a.append(im,bb);$('gridG').append(a)})}
+$('galleryFile').onchange=async e=>{const files=[...e.target.files],cap=$('caption').value.trim();try{for(const f of files){toast('Uploading '+f.name);await addDoc(collection(db,'gallery'),{url:await upload(f),caption:cap,createdAt:serverTimestamp()})}toast('Photos added');$('caption').value='';e.target.value=''}catch(err){console.error(err);toast('Photo failed: '+(err.code||err.message))}};
+/* ---------- shop & branding ---------- */
+const BF=['businessName','tagline','about','whatsapp','upiId','brandColor'],RF=['announcement','closedMessage','deliveryCharge','minOrder'];
+function fillSettings(){const s=S.settings;BF.concat(RF).forEach(k=>{if(s[k]!==undefined&&s[k]!=='')$(k).value=s[k]});(s.hours||[]).slice(0,3).forEach((h,i)=>{$('h'+(i+1)+'d').value=h.days||'';$('h'+(i+1)+'t').value=h.time||''});
+ $('logoPrev').src=s.logoUrl||'';$('logoPrev').hidden=!s.logoUrl;if(s.businessName)$('bizName').textContent=s.businessName;pill()}
+function pill(){const open=S.settings.shopOpen!==false;$('shopPill').classList.toggle('closed',!open);$('shopPill').querySelector('span').textContent=open?'Shop open':'Shop closed'}
+$('shopPill').onclick=async()=>{const open=S.settings.shopOpen!==false;if(open&&!confirm('Close the shop? Customers will not be able to place orders.'))return;try{await saveSettings({shopOpen:!open});pill();toast(open?'Shop closed for orders':'Shop is open for orders')}catch(e){toast('Could not update: '+(e.code||e.message))}};
+$('rulesForm').onsubmit=async e=>{e.preventDefault();const hours=[1,2,3].map(i=>({days:$('h'+i+'d').value.trim(),time:$('h'+i+'t').value.trim()})).filter(h=>h.days&&h.time);
+ try{await saveSettings({announcement:$('announcement').value.trim(),closedMessage:$('closedMessage').value.trim(),deliveryCharge:Number($('deliveryCharge').value)||0,minOrder:Number($('minOrder').value)||0,hours});toast('Shop rules saved')}catch(err){console.error(err);toast('Could not save: '+(err.code||err.message))}};
+$('brandForm').onsubmit=async e=>{e.preventDefault();const d={};BF.forEach(k=>d[k]=$(k).value.trim());try{await saveSettings(d);$('bizName').textContent=d.businessName;toast('Branding saved')}catch(err){console.error(err);toast('Could not save: '+(err.code||err.message))}};
+$('logoFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{toast('Uploading\u2026');const logoUrl=await upload(f);await saveSettings({logoUrl});$('logoPrev').src=logoUrl;$('logoPrev').hidden=false;toast('Profile picture updated')}catch(err){console.error(err);toast('Picture failed: '+(err.code||err.message))}};
 </script></body></html>

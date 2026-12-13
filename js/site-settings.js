@@ -28,6 +28,20 @@ try {
     else if (k === "whatsapp") el.href = "https://wa.me/" + v.replace(/\D/g, "");
     else el.textContent = v;
   });
+  // announcement and closed banners above the header
+  const header = document.getElementById("site-header");
+  const banner = (text, cls) => {
+    const b = document.createElement("div");
+    b.className = "announce " + cls; b.setAttribute("role", "status"); b.textContent = text;
+    (header ? header.before(b) : document.body.prepend(b));
+  };
+  if (settings.shopOpen === false) banner(settings.closedMessage || "We are closed right now. You can browse the menu, orders reopen when we do.", "closed");
+  else if (settings.announcement) banner(settings.announcement, "");
+  if (Array.isArray(settings.hours) && settings.hours.length) {
+    if (typeof CONFIG !== "undefined") CONFIG.hours = settings.hours;
+    const h = document.querySelector("[data-hours]");
+    if (h) h.innerHTML = settings.hours.map(x => `${x.days}: ${x.time}`).map(t => t.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]))).join("<br>");
+  }
   document.dispatchEvent(new Event("site:ready"));
   if (settings.brandColor) {
     let c = settings.brandColor;
